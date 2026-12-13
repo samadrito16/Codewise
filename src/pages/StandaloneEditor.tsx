@@ -657,6 +657,7 @@ export default function StandaloneEditor() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (agent.handleReviewKey(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (e.key === 'Escape' && agent.canStop && agent.stop()) {
         e.preventDefault();
@@ -711,7 +712,7 @@ export default function StandaloneEditor() {
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output, agent.editing, agent.canStop, agent.stop, agent.draftForStorage]);
+  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output, agent.editing, agent.canStop, agent.stop, agent.draftForStorage, agent.handleReviewKey]);
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;

@@ -9,9 +9,13 @@ import type { LiveEditorActionResult } from './useLiveCoach';
 type Editor = monacoEditor.IStandaloneCodeEditor;
 type Monaco = typeof import('monaco-editor');
 type Verification = { effects: LiveEditorEffects; version: number };
+type PendingEdit = Extract<EditorAgentAction, { type: 'rewrite' }> & { summary: string; badge: string };
+const REVIEW_KEY = 'codewise-review-focused-ai-edits';
 type EditorContext = Pick<EditorAgentRequest, 'code' | 'language' | 'consoleOutput' | 'consoleError' | 'pendingInputPrompt'> & {
   revision: string;
   running: boolean;
+  locked?: boolean;
+  liveActions?: boolean;
   execute: (options: { stdin?: string; appendToPending?: boolean }) => Promise<LiveEditorActionResult>;
 };
 interface Turn {
@@ -44,9 +48,14 @@ export function useEditorAgent(context: EditorContext) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [pendingEdit, setPendingEdit] = useState<PendingEdit>();
+  const reviewDecision = useRef<(accepted: boolean) => void>();
+  const [alwaysReview, setAlwaysReview] = useState(() => {
+    try { return localStorage.getItem(REVIEW_KEY) !== 'false'; } catch { return true; }
+  });
   const [, refreshEffects] = useState(0);
-  const available = canUseMode('editor');
-  const integrityLocked = status?.isProctoredSession === true;
+  const integrityLocked = context.locked || status?.isProctoredSession === true;
+  const available = canUseMode('editor') && !integrityLocked;
   const availableRef = useRef(available);
   availableRef.current = available;
   const integrityLockedRef = useRef(integrityLocked);
@@ -107,8 +116,34 @@ export function useEditorAgent(context: EditorContext) {
   }, []);
   const draftForStorage = useCallback((code: string) => effects.current?.model.getValue() === code
     ? effects.current.getDraft() : code, []);
+  const decideReview = useCallback((accepted: boolean) => reviewDecision.current?.(accepted), []);
+  const handleReviewKey = useCallback((event: KeyboardEvent) => {
+    if (!reviewDecision.current || event.isComposing) return false;
+    const accept = event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
+    if (!accept && event.key !== 'Escape') return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    decideReview(accept);
+    return true;
+  }, [decideReview]);
 
-  async function applyAction(action: EditorAgentAction, snapshot: Verification, revision: string, id: number, signal: AbortSignal):
+  function review(action: PendingEdit, signal: AbortSignal) {
+    return new Promise<boolean>(resolve => {
+      const stopReview = () => decide(false);
+      function decide(accepted: boolean) {
+        signal.removeEventListener('abort', stopReview);
+        reviewDecision.current = undefined;
+        setPendingEdit(undefined);
+        resolve(accepted);
+      }
+      if (signal.aborted) return resolve(false);
+      reviewDecision.current = decide;
+      signal.addEventListener('abort', stopReview, { once: true });
+      setPendingEdit(action);
+    });
+  }
+
+  async function applyAction(action: EditorAgentAction, snapshot: Verification, revision: string, id: number, signal: AbortSignal, animate = true):
     Promise<LiveEditorActionResult> {
     signal.throwIfAborted();
     const controller = effects.current;
@@ -131,7 +166,7 @@ export function useEditorAgent(context: EditorContext) {
     try {
       changed = action.type === 'debug'
         ? await controller.debug(action.diagnostics, latest.language, signal)
-        : await controller.rewrite(action.edits, signal, latest.language);
+        : await controller.rewrite(action.edits, signal, latest.language, animate);
     } finally {
       instance.updateOptions({ readOnly: false });
       setEditing(false);
@@ -188,7 +223,17 @@ export function useEditorAgent(context: EditorContext) {
       signal.throwIfAborted();
       updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));
       const action = result.status === 'ok' ? result.actions[0] : undefined;
-      const outcome = action && await applyAction(action, snapshot, source.revision, id, signal).catch(error => ({
+      if (action?.type === 'rewrite') {
+        const fullFile = action.edits.length === 1 && action.edits[0].startLine === 1
+          && action.edits[0].endLine === code.replace(/\r\n?/g, '\n').split('\n').length;
+        if ((alwaysReview || fullFile) && !await review({ ...action, summary: result.summary,
+          badge: fullFile ? 'Full-file rewrite' : 'Focused rewrite' }, signal)) {
+          signal.throwIfAborted();
+          updateTurn(id, turn => ({ ...turn, notice: 'Edit rejected.' }));
+          return;
+        }
+      }
+      const outcome = action && await applyAction(action, snapshot, source.revision, id, signal, false).catch(error => ({
         ok: false, message: error instanceof Error ? error.message : 'The editor could not apply the action.',
       }));
       if (outcome && !outcome.ok && !signal.aborted) updateTurn(id, turn => ({ ...turn, notice: outcome.message }));
@@ -231,8 +276,9 @@ export function useEditorAgent(context: EditorContext) {
       finish(request);
     }
   };
-  useEffect(() => setLiveEditorActionHandler((action, revision, signal) => liveAction.current!(action, revision, signal)),
-    [setLiveEditorActionHandler]);
+  useEffect(() => context.liveActions === false ? undefined
+    : setLiveEditorActionHandler((action, revision, signal) => liveAction.current!(action, revision, signal)),
+    [context.liveActions, setLiveEditorActionHandler]);
 
   const canVerify = (verification: Verification) => !busy && !context.running && effects.current === verification.effects
     && effects.current.model.getVersionId() === verification.version;
@@ -250,7 +296,12 @@ export function useEditorAgent(context: EditorContext) {
 
   return {
     mount, submit, stop, turns, busy, editing, available, canVerify, verify, draftForStorage,
-    canStop: busy && !context.running,
+    pendingEdit, decideReview, handleReviewKey, alwaysReview, language: context.language,
+    setAlwaysReview: (value: boolean) => {
+      setAlwaysReview(value);
+      try { localStorage.setItem(REVIEW_KEY, String(value)); } catch { /* session preference still works */ }
+    },
+    canStop: busy && !pendingEdit && !context.running,
     ready: Boolean(effects.current) && !context.running,
     hasMarkers: Boolean(effects.current?.trackedMarkers.length),
     canRevert: effects.current?.canRevert ?? false,
