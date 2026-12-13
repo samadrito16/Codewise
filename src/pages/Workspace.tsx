@@ -1632,6 +1632,7 @@ function WorkspaceSession({
               ['Alt + B', 'Toggle problem description pane'],
               ['Alt + J', 'Toggle test cases & console drawer'],
               ...(!hideAiAutocomplete ? [['Alt + Shift + L', 'Open Live Coach'], ['Ctrl / Cmd + Shift + A', 'Open Codewise AI']] : []),
+              ...(aiAutocomplete.enabled ? [['Ctrl / Cmd + →', 'Accept the next word of an AI suggestion']] : []),
               ['Alt + [  /  Alt + ]', 'Previous / next problem'],
               ['?', 'Toggle this shortcuts reference'],
             ].map(([keys, desc]) => (
