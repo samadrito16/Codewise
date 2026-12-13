@@ -83,10 +83,11 @@ const NAV_GROUPS: NavDropdownGroup[] = [
     id: 'prep',
     label: 'Prep',
     widthClass: 'w-64',
-    activePrefixes: ['/interview', '/resume', '/mock-interview'],
+    activePrefixes: ['/interview', '/resume', '/mock-interview', '/quick-interview'],
     items: [
       { to: '/resume', title: 'Resume Analyzer', description: 'ATS check, rewrites, JD match', icon: FileText },
       { to: '/mock-interview', title: 'Mock Interview', description: 'Live company-style interview simulations', icon: MessageSquare },
+      { to: '/quick-interview', title: 'Quick Practice', description: '5-minute text walkthrough with Priya', icon: Mic },
       { to: '/interview', title: 'Coding Round', description: 'Timed proctored coding rounds', icon: Timer },
     ],
   },

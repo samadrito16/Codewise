@@ -24,6 +24,7 @@ import publicProfileRoutes from './routes/publicProfileRoutes.js';
 import contestRoutes from './routes/contestRoutes.js';
 import peerSolutionRoutes from './routes/peerSolutionRoutes.js';
 import mockInterviewRoutes from './routes/mockInterviewRoutes.js';
+import interviewRouter from './routes/interview.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
@@ -153,6 +154,7 @@ app.use('/api/contests', contestRoutes);
 app.use('/api/review', reviewRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/mock-interview', mockInterviewRoutes);
+app.use('/api/interview', interviewRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api', peerSolutionRoutes);
 

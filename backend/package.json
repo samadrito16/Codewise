@@ -38,7 +38,10 @@
     "start": "node dist/index.js",
     "test:catalog": "npm run build && node tests/questionCatalog.test.mjs && node tests/catalogIntegration.test.mjs",
     "test:catalog:references": "npm run build && node tests/questionCatalog.test.mjs --references",
-    "test:catalog:review": "tsx tests/reviewCatalogQuality.test.ts"
+    "test:catalog:review": "tsx tests/reviewCatalogQuality.test.ts",
+    "test:interview": "tsx --test tests/interview/*.test.ts",
+    "eval:golden": "tsx scripts/interview/eval-golden.ts",
+    "lint:transcript": "tsx scripts/interview/lint-transcript.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -54,6 +57,7 @@
     "helmet": "^8.3.0",
     "mammoth": "^1.13.1",
     "multer": "^2.5.0",
+    "openai": "^7.74.0",
     "pdf-parse": "^2.4.5",
     "ws": "^8.23.1",
     "zod": "^3.24.1"

@@ -1,0 +1,274 @@
+[
+  {
+    "id": "intro-001", "type": "intro", "tags": ["intro", "communication"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 1,
+    "text": "Tell me a bit about yourself and what brought you to this field.",
+    "intent": "Assess communication and self-awareness: can the candidate tell a focused story instead of reciting a CV?",
+    "signals_good": ["Structured arc: past, present, what they want next", "Mentions one or two relevant achievements or projects with a concrete detail", "Ties their direction to this role", "Finishes in about two minutes"],
+    "red_flags": ["Recites the resume line by line", "No link to the role", "Runs past three minutes"],
+    "probes": { "depth": "Which of those experiences shaped you the most, and why?", "evidence": "What is one concrete thing you built or achieved there?", "tradeoff": "Why this path over the other options you had?", "failure": "What did not go the way you expected along the way?" }
+  },
+  {
+    "id": "beh-001", "type": "behavioral", "tags": ["conflict", "collaboration"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Tell me about a time you disagreed with a teammate about how to do something. What happened?",
+    "intent": "Collaboration and maturity: how does the candidate handle disagreement?",
+    "signals_good": ["A specific situation with clear stakes", "Explains the other person's view fairly", "Personal actions taken to resolve it (listening, evidence, compromise)", "Concrete outcome and a lesson"],
+    "red_flags": ["Blames the other person", "'We just talked and it was fine' with no detail", "No resolution or learning"],
+    "probes": { "depth": "What was the other person's strongest argument?", "evidence": "How did you know your approach was the better one?", "tradeoff": "What did you give up to reach agreement?", "failure": "If you could replay it, what would you do differently?" }
+  },
+  {
+    "id": "beh-002", "type": "behavioral", "tags": ["debugging", "persistence", "problem-solving"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "What is the hardest bug or technical problem you have had to solve? Walk me through it.",
+    "intent": "Problem-solving method and persistence: does the candidate debug systematically and understand root causes?",
+    "signals_good": ["Clear description of the symptom", "Systematic steps (hypotheses, logs, isolating the cause)", "Precise root cause", "The fix and how they prevented a repeat"],
+    "red_flags": ["Fixed by luck or copy-paste with no understanding", "Cannot explain the root cause", "The problem was trivial"],
+    "probes": { "depth": "How did you narrow it down to that component?", "evidence": "How did you confirm it was really fixed?", "tradeoff": "Was there a quicker fix you decided against?", "failure": "What did you try first that turned out to be wrong?" }
+  },
+  {
+    "id": "beh-003", "type": "behavioral", "tags": ["failure", "growth"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Tell me about a time something you built or planned did not work out.",
+    "intent": "Accountability and learning: does the candidate own mistakes and change behaviour?",
+    "signals_good": ["Owns their part without excess self-blame or blame-shifting", "Specific analysis of the cause", "A concrete change in behaviour afterwards", "Honest tone"],
+    "red_flags": ["A fake failure ('I work too hard')", "Blames others or circumstances", "No lesson learned"],
+    "probes": { "depth": "What was the real root cause, underneath the obvious one?", "evidence": "What changed in how you work after that?", "failure": "Has a similar mistake happened since?" }
+  },
+  {
+    "id": "beh-004", "type": "behavioral", "tags": ["initiative", "ownership"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Tell me about something you did without anyone asking you to.",
+    "intent": "Initiative and ownership: does the candidate spot problems and act?",
+    "signals_good": ["They identified the problem or opportunity themselves", "Concrete steps taken", "An obstacle they overcame", "A result others noticed"],
+    "red_flags": ["An assigned task dressed up as initiative", "No observable effect"],
+    "probes": { "depth": "How did you decide this was worth your time?", "evidence": "How did you know it made a difference?", "tradeoff": "What did you not do because you spent time on this?" }
+  },
+  {
+    "id": "beh-005", "type": "behavioral", "tags": ["prioritisation", "deadlines"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 3,
+    "text": "Describe a time you had far more to do than time allowed. How did you decide what to do first?",
+    "intent": "Prioritisation and communication under pressure.",
+    "signals_good": ["Explicit prioritisation criteria", "Communicated trade-offs to others", "Cut scope deliberately", "Delivered something usable"],
+    "red_flags": ["Worked all night with no strategy", "Told nobody what they dropped"],
+    "probes": { "depth": "What criteria did you use to rank the work?", "evidence": "What was the result of the choices you made?", "tradeoff": "What did you consciously drop, and who did you tell?" }
+  },
+  {
+    "id": "beh-006", "type": "behavioral", "tags": ["learning", "adaptability"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Tell me about a time you had to learn a new technology quickly to get something done.",
+    "intent": "Learning ability and bias for action.",
+    "signals_good": ["A concrete learning approach (docs, a small prototype)", "A time frame", "Applied to a real deliverable", "Reflects on what they would do differently"],
+    "red_flags": ["Only watched tutorials", "Cannot show what they built"],
+    "probes": { "depth": "What was the hardest concept, and how did you get past it?", "evidence": "What did you ship with it?", "failure": "What did you get wrong at first?" }
+  },
+  {
+    "id": "beh-007", "type": "behavioral", "tags": ["feedback", "growth"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Tell me about feedback you received that was hard to hear. What did you do with it?",
+    "intent": "Coachability and self-awareness.",
+    "signals_good": ["Specific feedback and who gave it", "Honest about their first reaction", "A concrete change made", "Evidence the change worked"],
+    "red_flags": ["Defensive tone", "Trivial feedback", "Nothing changed"],
+    "probes": { "depth": "Why did it sting?", "evidence": "How do you know you improved?", "failure": "Was any of the feedback wrong, and how did you handle that?" }
+  },
+  {
+    "id": "beh-008", "type": "behavioral", "tags": ["teamwork", "group-project"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "In a group project, tell me about a time a teammate was not pulling their weight. What did you do?",
+    "intent": "Teamwork and conflict handling in a peer setting.",
+    "signals_good": ["Talked to the teammate directly first", "Offered help or redistributed work fairly", "Escalated appropriately only when needed", "Outcome and relationship preserved"],
+    "red_flags": ["Silently did everything and resented it", "Went straight to the teacher or manager", "Blames the teammate"],
+    "probes": { "depth": "What do you think was really going on with them?", "evidence": "What changed after you spoke to them?", "tradeoff": "When would you have escalated, and why?" }
+  },
+  {
+    "id": "beh-009", "type": "behavioral", "tags": ["communication", "stakeholders"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Tell me about a time you had to explain something technical to someone non-technical.",
+    "intent": "Communication across audiences.",
+    "signals_good": ["Adapted language to the audience", "Used an analogy or example", "Checked that they understood", "Clear outcome"],
+    "red_flags": ["Jargon-heavy retelling", "Never done it"],
+    "probes": { "depth": "What analogy did you use, and why that one?", "evidence": "How did you know they understood?", "failure": "What did you have to rephrase?" }
+  },
+  {
+    "id": "proj-001", "type": "project", "tags": ["architecture", "ownership"], "levels": ["intern", "junior", "mid"], "difficulty": 2,
+    "text": "Pick the project you are proudest of and walk me through it: what problem it solves and how it is built.",
+    "intent": "Depth of understanding of their own work.",
+    "signals_good": ["A clear problem and user", "Architecture explained at the right level (components, data flow)", "States their own contribution", "Names real constraints and decisions"],
+    "red_flags": ["A feature list with no structure", "Cannot explain how the parts connect", "'We' with no personal role"],
+    "probes": { "depth": "Walk me through one user action from click to database and back.", "evidence": "How many users or how much data did it handle, and how do you know?", "tradeoff": "Why this stack over the alternatives you considered?", "failure": "What is the weakest part of it today?" }
+  },
+  {
+    "id": "proj-002", "type": "project", "tags": ["decisions", "trade-offs"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 3,
+    "text": "Looking back at that project, which technical decision would you change now, and why?",
+    "intent": "Engineering judgement and honest reflection.",
+    "signals_good": ["Names a specific decision", "Explains the original reasoning", "Identifies real downsides", "Proposes a concrete alternative with trade-offs"],
+    "red_flags": ["'Nothing, it was perfect'", "Only a cosmetic change", "No reasoning"],
+    "probes": { "depth": "What did you know then that you did not know now?", "tradeoff": "What would the alternative cost you?", "failure": "Did that decision cause a real problem?" }
+  },
+  {
+    "id": "proj-003", "type": "project", "tags": ["database", "data-modelling"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "How is the data stored in your project? Walk me through your schema and why you modelled it that way.",
+    "intent": "Data modelling skill and ability to justify choices.",
+    "signals_good": ["Entities and relationships are sensible", "Justified SQL versus NoSQL choice", "Mentions indexes or constraints where relevant", "Considers at least one query or performance concern"],
+    "red_flags": ["Cannot describe the tables or collections", "Chose the database because it is 'popular'"],
+    "probes": { "depth": "Show me the query behind your most important screen.", "tradeoff": "What would break if you used the other kind of database?", "failure": "What data-integrity problem could happen today?" }
+  },
+  {
+    "id": "proj-004", "type": "project", "tags": ["scaling", "bottlenecks"], "levels": ["junior", "mid", "senior"], "difficulty": 4,
+    "text": "Suppose that project suddenly got a hundred times more users. What breaks first, and what would you do about it?",
+    "intent": "Systems thinking: can the candidate find bottlenecks and reason about proportionate fixes?",
+    "signals_good": ["Identifies a real bottleneck (database, single server, synchronous calls)", "Measures before optimising", "Proposes proportionate fixes (caching, indexes, queues, horizontal scaling)", "Acknowledges costs and trade-offs"],
+    "red_flags": ["Says 'microservices' or 'Kubernetes' with no reasoning", "Ignores the data layer"],
+    "probes": { "depth": "How would you find out where it breaks without guessing?", "evidence": "What numbers would you look at?", "tradeoff": "What does your proposed fix cost in complexity?" }
+  },
+  {
+    "id": "proj-005", "type": "project", "tags": ["ownership", "verification"], "levels": ["intern", "junior", "mid"], "difficulty": 2,
+    "text": "Which parts of that project did you personally build, and which did teammates or libraries handle?",
+    "intent": "Verify genuine ownership and honesty about borrowed work.",
+    "signals_good": ["A precise split of the work", "Can explain their own parts in depth", "Honest about borrowed or generated code", "Understands how others' parts interface with theirs"],
+    "red_flags": ["Claims everything", "Cannot explain their own code", "Only says 'we'"],
+    "probes": { "depth": "Pick one function you wrote and explain what it does.", "evidence": "Which commit or feature is clearly yours?", "failure": "What part of the code do you understand least?" }
+  },
+  {
+    "id": "proj-006", "type": "project", "tags": ["security", "authentication"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "How did you handle authentication and security in your project?",
+    "intent": "Practical security awareness.",
+    "signals_good": ["Describes the real mechanism (sessions, JWT, OAuth)", "Password hashing and input validation", "Knows basic attacks (XSS, SQL injection, CSRF)", "Honest about gaps"],
+    "red_flags": ["'I used a library' with no understanding", "Stored plain-text passwords or committed secrets"],
+    "probes": { "depth": "What exactly happens between login and the next protected request?", "tradeoff": "Why that approach over the alternative?", "failure": "How could an attacker get in today?" }
+  },
+  {
+    "id": "tech-oop-001", "type": "technical", "tags": ["oop", "polymorphism"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "Explain polymorphism. Give me a real example, not animals or shapes.",
+    "intent": "OOP fundamentals beyond memorised definitions.",
+    "signals_good": ["Correct definition: one interface, different behaviour", "Distinguishes compile-time and run-time polymorphism", "A realistic example (payment gateways, notification channels)", "Names a benefit such as extensibility or decoupling"],
+    "red_flags": ["Confuses it with inheritance or encapsulation", "Only the textbook example"],
+    "probes": { "depth": "How does the correct method get chosen at run time?", "tradeoff": "When is inheritance the wrong tool compared with composition?" }
+  },
+  {
+    "id": "tech-oop-002", "type": "technical", "tags": ["oop", "abstraction"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "What is the difference between an abstract class and an interface, and how do you choose between them?",
+    "intent": "Design judgement within OOP.",
+    "signals_good": ["Correct language-specific differences", "State and constructors versus a pure contract", "Multiple implementation of contracts", "Practical criteria for choosing"],
+    "red_flags": ["A memorised list with no use case", "Says they are the same"],
+    "probes": { "depth": "Give me a case where you would pick each.", "tradeoff": "What breaks if you later need to add a method to the interface?" }
+  },
+  {
+    "id": "tech-dbms-001", "type": "technical", "tags": ["dbms", "normalization"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "What is normalization, and when would you deliberately denormalize?",
+    "intent": "Database design fundamentals.",
+    "signals_good": ["Defines redundancy and anomalies", "Explains 1NF to 3NF in plain terms", "Gives an example anomaly", "Denormalizes for read performance with awareness of the cost"],
+    "red_flags": ["Lists normal forms without meaning", "Believes more normalization is always better"],
+    "probes": { "depth": "Show me an update anomaly in a simple table.", "tradeoff": "What do you give up when you denormalize?" }
+  },
+  {
+    "id": "tech-dbms-002", "type": "technical", "tags": ["dbms", "indexing", "performance"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "What is a database index, and what does it cost you?",
+    "intent": "Understanding of indexing trade-offs.",
+    "signals_good": ["B-tree intuition: faster reads on indexed columns", "Costs: slower writes and extra storage", "Awareness of composite index ordering", "Knows an index may not be used (low selectivity, function on the column)"],
+    "red_flags": ["'It makes everything faster'", "Cannot name a trade-off"],
+    "probes": { "depth": "How does the database find a row using an index?", "tradeoff": "When would you not add an index?", "failure": "A query on an indexed column is still slow. What do you check?" }
+  },
+  {
+    "id": "tech-dbms-003", "type": "technical", "tags": ["dbms", "transactions", "acid"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "Explain ACID with an example, and tell me what a dirty read is.",
+    "intent": "Transaction fundamentals.",
+    "signals_good": ["Each property explained correctly with an example (a money transfer)", "Distinguishes isolation levels at a basic level", "Defines a dirty read correctly", "Knows isolation has a performance cost"],
+    "red_flags": ["Only expands the acronym", "Confuses atomicity and consistency"],
+    "probes": { "depth": "What goes wrong if two transfers touch the same account at once?", "tradeoff": "Why not always use the strictest isolation level?" }
+  },
+  {
+    "id": "tech-os-001", "type": "technical", "tags": ["os", "threads", "processes"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "What is the difference between a process and a thread, and what happens during a context switch?",
+    "intent": "OS fundamentals.",
+    "signals_good": ["Separate address space versus shared memory", "Threads share heap and open files but have their own stack and registers", "Context switch saves and restores state, and has a cost", "Mentions synchronisation implications"],
+    "red_flags": ["'A thread is a small process' and nothing more", "Says threads do not share memory"],
+    "probes": { "depth": "What exactly is saved during a context switch?", "tradeoff": "When would you pick processes over threads?", "failure": "What goes wrong when two threads update the same variable?" }
+  },
+  {
+    "id": "tech-os-002", "type": "technical", "tags": ["os", "concurrency", "deadlock"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "What is a deadlock? What conditions cause it, and how can you prevent it?",
+    "intent": "Concurrency fundamentals.",
+    "signals_good": ["The four necessary conditions", "A concrete example (two locks acquired in opposite order)", "Prevention: lock ordering, timeouts, avoiding hold-and-wait", "Separates prevention, avoidance and detection"],
+    "red_flags": ["Vague 'the program hangs'", "Cannot give an example"],
+    "probes": { "depth": "Write the two-lock example in words.", "tradeoff": "What does lock ordering cost you?" }
+  },
+  {
+    "id": "tech-cn-001", "type": "technical", "tags": ["networks", "http", "dns"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "What happens from the moment you type a URL into a browser and press Enter?",
+    "intent": "End-to-end understanding of the web.",
+    "signals_good": ["DNS resolution", "TCP handshake, plus TLS for HTTPS", "HTTP request and response", "Rendering", "Caching or CDN awareness"],
+    "red_flags": ["Skips DNS and TCP entirely", "Only describes rendering"],
+    "probes": { "depth": "What happens in the TLS handshake?", "tradeoff": "Where could caching help, and where could it hurt?", "failure": "The page is slow. Where do you look first?" }
+  },
+  {
+    "id": "tech-cn-002", "type": "technical", "tags": ["networks", "tcp", "udp"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "What is the difference between TCP and UDP, and when would you pick each?",
+    "intent": "Network fundamentals.",
+    "signals_good": ["Reliability and ordering versus low latency", "Handshake, retransmission, congestion control", "Use cases: web and file transfer versus streaming, games, DNS", "Knows UDP is not simply 'worse'"],
+    "red_flags": ["'TCP is slow and UDP is fast' and nothing more"],
+    "probes": { "depth": "How does TCP know a packet was lost?", "tradeoff": "Why would a video call choose UDP?" }
+  },
+  {
+    "id": "tech-web-001", "type": "technical", "tags": ["web", "security", "jwt"], "levels": ["junior", "mid"], "difficulty": 3,
+    "text": "Explain how JWT-based authentication works. What are the risks of storing a JWT in localStorage?",
+    "intent": "Practical web-security understanding.",
+    "signals_good": ["Header, payload, signature; signed, not encrypted", "Stateless verification, expiry and refresh tokens", "XSS risk with localStorage; httpOnly cookies and the CSRF trade-off", "Revocation difficulty"],
+    "red_flags": ["Believes a JWT is encrypted", "Has never heard of XSS"],
+    "probes": { "depth": "What stops someone from changing the payload?", "tradeoff": "Cookies or localStorage, and why?", "failure": "A token is stolen. What now?" }
+  },
+  {
+    "id": "tech-web-002", "type": "technical", "tags": ["javascript", "async", "event-loop"], "levels": ["intern", "junior", "mid"], "difficulty": 3,
+    "text": "What is the difference between synchronous and asynchronous code in JavaScript, and what is the event loop?",
+    "intent": "JavaScript runtime understanding.",
+    "signals_good": ["Single-threaded call stack", "Callbacks, promises and async/await", "The event loop and task queues in simple terms", "A real pitfall (blocking loop, unhandled rejection)"],
+    "red_flags": ["Thinks JavaScript is multi-threaded by default", "Only knows syntax"],
+    "probes": { "depth": "Walk me through what happens when a setTimeout of zero fires.", "failure": "What happens if you run a long loop on the main thread?" }
+  },
+  {
+    "id": "tech-dsa-001", "type": "technical", "tags": ["dsa", "hashmap"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "How does a hash map work internally? What happens on a collision, and what is the time complexity?",
+    "intent": "Core data-structure understanding.",
+    "signals_good": ["Hash function maps a key to a bucket index", "Collision handling: chaining or open addressing", "Average O(1), worst case O(n)", "Load factor and resizing"],
+    "red_flags": ["'It is like an array' and nothing more", "Does not know collisions exist"],
+    "probes": { "depth": "What happens when the map gets too full?", "tradeoff": "Why might a tree-based map be better here?" }
+  },
+  {
+    "id": "tech-dsa-002", "type": "technical", "tags": ["dsa", "complexity", "problem-solving"], "levels": ["intern", "junior"], "difficulty": 2,
+    "text": "You have a list of a million numbers and need to know whether any value appears twice. Talk me through your approaches and their complexity.",
+    "intent": "Problem-solving process and complexity analysis, out loud.",
+    "signals_good": ["Brute force O(n squared)", "Sort then scan, O(n log n)", "Hash set, O(n) time and O(n) space", "Weighs time against space", "Considers edge cases"],
+    "red_flags": ["Jumps straight to code with no discussion", "Wrong complexity claims"],
+    "probes": { "depth": "What if memory is limited?", "tradeoff": "When would sorting beat the hash set?" }
+  },
+  {
+    "id": "hr-001", "type": "hr", "tags": ["motivation", "research"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 1,
+    "text": "Why do you want this role, and why here?",
+    "intent": "Genuine motivation and preparation.",
+    "signals_good": ["Specific reasons tied to the company, role or job description", "Links their own skills and interests", "Shows real research", "Sounds genuine, not flattering"],
+    "red_flags": ["Generic 'good company, I will learn a lot'", "Only salary or brand name"],
+    "probes": { "depth": "What have you seen about our work that stood out?", "evidence": "What have you already done that shows that interest?" }
+  },
+  {
+    "id": "hr-002", "type": "hr", "tags": ["self-awareness", "weakness"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "What is a genuine weakness of yours, and what are you doing about it?",
+    "intent": "Self-awareness and growth.",
+    "signals_good": ["A real weakness that is not fatal for the role", "Concrete steps and progress", "Self-aware, non-defensive tone"],
+    "red_flags": ["A strength in disguise ('I'm a perfectionist')", "No action taken", "A weakness that rules them out for the role"],
+    "probes": { "evidence": "When did that weakness last cost you something?", "depth": "How do you notice it happening?" }
+  },
+  {
+    "id": "hr-003", "type": "hr", "tags": ["goals", "career"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 1,
+    "text": "Where do you want to be in three years?",
+    "intent": "Direction and fit with what the role can offer.",
+    "signals_good": ["Realistic growth tied to skills", "Aligns with what this role can offer", "Learning orientation", "Not evasive"],
+    "red_flags": ["'Your job'", "No direction at all", "Plans to leave quickly"],
+    "probes": { "depth": "What would you need to learn to get there?", "evidence": "What are you doing now toward that?" }
+  },
+  {
+    "id": "hr-004", "type": "hr", "tags": ["pitch", "differentiation"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Why should we hire you over the other candidates?",
+    "intent": "Ability to make a concise, evidence-backed case.",
+    "signals_good": ["Two or three specific differentiators backed by evidence", "Connects to the needs in the job description", "Confident without arrogance", "Concise"],
+    "red_flags": ["Generic adjectives (hardworking, passionate)", "Disparages other candidates"],
+    "probes": { "evidence": "What is the best proof of that?", "depth": "What do you think the team needs most right now?" }
+  },
+  {
+    "id": "hr-005", "type": "hr", "tags": ["logistics", "expectations"], "levels": ["intern", "junior", "mid", "senior"], "difficulty": 2,
+    "text": "Is there anything we should know about your expectations around location, joining date, or compensation?",
+    "intent": "Honest, professional handling of practical constraints.",
+    "signals_good": ["Clear and honest", "Flexible where genuinely possible", "Shows market awareness or politely asks about the role's range", "Professional tone"],
+    "red_flags": ["Evasive", "Inflexible with no reason", "Unrealistic numbers with no justification"],
+    "probes": { "depth": "How flexible are you on that?", "tradeoff": "What would matter more to you: compensation or learning opportunity?" }
+  }
+]

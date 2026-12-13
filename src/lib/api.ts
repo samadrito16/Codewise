@@ -79,9 +79,11 @@ export async function apiFetch(path: string, options: ApiRequestOptions = {}): P
 
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {
-      error?: { message?: string; code?: string };
+      error?: string | { message?: string; code?: string };
       text?: string;
     } | null;
+    const errorObj = typeof body?.error === 'object' && body.error !== null ? body.error : undefined;
+    const errorMsg = typeof body?.error === 'string' ? body.error : errorObj?.message;
 
     // Trigger session expired event ONLY on genuine session expiration for active authenticated sessions.
     // Routine probes (/auth/me, /editorial, /health) and background silent requests must never trigger the alarm.
@@ -93,21 +95,21 @@ export async function apiFetch(path: string, options: ApiRequestOptions = {}): P
       path.includes('/health') ||
       silent;
 
-    if (response.status === 401 && !isProbeOrPublic && body?.error?.code === 'SESSION_EXPIRED') {
+    if (response.status === 401 && !isProbeOrPublic && errorObj?.code === 'SESSION_EXPIRED') {
       if (typeof window !== 'undefined') {
         const expiredDetail = {
           path,
           code: 'SESSION_EXPIRED',
-          message: body?.error?.message || 'Your session has expired. Please sign in again to continue.',
+          message: errorObj?.message || 'Your session has expired. Please sign in again to continue.',
         };
         window.dispatchEvent(new CustomEvent('Codewise:session-expired', { detail: expiredDetail }));
       }
     }
 
     throw new ApiError(
-      body?.error?.message ?? body?.text ?? 'Something went wrong. Please try again.',
+      errorMsg ?? body?.text ?? 'Something went wrong. Please try again.',
       response.status,
-      body?.error?.code,
+      errorObj?.code,
     );
   }
 

@@ -1,0 +1,7 @@
+[
+  { "role": "interviewer", "text": "Hi, I'm Priya. We have about twenty minutes. Walk me through the project you're proudest of." },
+  { "role": "candidate", "text": "I built a chat application using React and Node and WebSockets for realtime messaging between users." },
+  { "role": "interviewer", "text": "Great answer! Thank you for sharing that. So you built a chat application using React and Node and WebSockets for realtime messaging between users, which is impressive. Can you tell me more about the architecture? What database did you use? And how did you deploy it?" },
+  { "role": "candidate", "text": "I used MongoDB and deployed on Render." },
+  { "role": "interviewer", "text": "Okay. Two people send a message at the same instant. How did you keep the order consistent?" }
+]

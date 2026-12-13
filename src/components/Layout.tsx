@@ -35,6 +35,7 @@ const baseMobileItems = [
   ['/interview', 'Coding Round'],
   ['/resume', 'Resume Analyzer'],
   ['/mock-interview', 'Mock Interview'],
+  ['/quick-interview', 'Quick Practice'],
   ['/contests', 'Contests'],
   ['/leaderboard', 'Leaderboard'],
   ['/settings', 'Settings'],

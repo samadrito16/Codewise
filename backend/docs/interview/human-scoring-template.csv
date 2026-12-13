@@ -1,0 +1,4 @@
+case_id,reviewer,relevance_correctness,depth_reasoning,specificity_ownership,structure_clarity,level_fit,comment
+g01,reviewer_a,,,,,,
+g01,reviewer_b,,,,,,
+g01,reviewer_c,,,,,,

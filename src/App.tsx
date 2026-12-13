@@ -40,6 +40,7 @@ import ResumeAnalyzer from './pages/ResumeAnalyzer';
 import MockInterviewHub from './pages/MockInterviewHub';
 import MockInterviewReport from './pages/MockInterviewReport';
 import RealInterviewDebrief from './pages/RealInterviewDebrief';
+import QuickInterview from './pages/QuickInterview';
 
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
@@ -209,6 +210,7 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/review" element={<ReviewHub />} />
           <Route path="/interview" element={<InterviewHub />} />
+          <Route path="/quick-interview" element={<QuickInterview />} />
           <Route path="/u/:identifier" element={<PublicProfile />} />
           <Route path="/p/:identifier" element={<PublicProfile />} />
 

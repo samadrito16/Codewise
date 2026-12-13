@@ -2,6 +2,100 @@
   "resumes": [
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "fileName": "Software Developer Resume.pdf",
+      "fileSize": 104735,
+      "rawText": "Aarav Mehta\nSoftware Developer\nBengaluru, India | [REDACTED_PHONE] | [REDACTED_EMAIL] | [REDACTED_PROFILE] | [REDACTED_PROFILE]\nPROFESSIONAL SUMMARY\nSoftware Developer with 4+ years of experience designing, building, and scaling full-stack web\napplications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL,\nwith a strong track record of improving API performance, automating CI/CD workflows, and delivering\nreliable production systems.\nTECHNICAL SKILLS\nLanguages \tTypeScript, JavaScript (ES6+), Python, Go, SQL\nFrameworks \tReact, Next.js, Node.js, Express, FastAPI\nDatabases \tPostgreSQL, Redis, MongoDB, Elasticsearch\nCloud & DevOps AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions, Linux\nTools & Practices Git, REST APIs, GraphQL, Microservices, Jest, Pytest, CI/CD\nPROFESSIONAL EXPERIENCE\nSoftware Developer — Nimbus Cloud Systems \tJul 2023 – Present\nBengaluru, India\nArchitected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL,\nprocessing over 1.2M daily API events with 99.95% uptime.\nOptimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from\n1.8s to 320ms.\nLed the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and\nimproving Lighthouse performance scores.\nBuilt automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions\nby 40%.\nJunior Software Developer — Verve Digital Labs \tJun 2021 – Jun 2023\nBengaluru, India\nDeveloped customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for\na logistics platform serving 45,000+ monthly active users.\nIntegrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured\nlogging.\nDiagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support\nescalations by 30%.\nSELECTED PROJECTS\nPulseTrace — Go, React, PostgreSQL, Docker \t[REDACTED_PROFILE]\nBuilt a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email\nwebhooks.\nImplemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+\nmonitored endpoints.\n\n-- 1 of 2 --\n\nQuickDiff — TypeScript, Next.js, Tailwind CSS \tquickdiff.demo.dev\nCreated a browser-based JSON and YAML schema comparison utility with syntax highlighting and\nshareable diff links.\nEDUCATION\nB.Tech in Computer Science and Engineering — National Institute of Technology,\nSurathkal\n2021\nSurathkal, India | CGPA: 8.6 / 10.0\n\n-- 2 of 2 --",
+      "contactDetails": "Bengaluru, India | +91 98765\n43210 | aarav.mehta@example.com | github.com/aaravmehta | linkedin.com/in/aaravmehta",
+      "parsed": {
+        "name": "Aarav Mehta",
+        "summary": "Software Developer with 4+ years of experience designing, building, and scaling full-stack web applications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL, with a strong track record of improving API performance, automating CI/CD workflows, and delivering reliable production systems.",
+        "experience": [
+          {
+            "company": "Nimbus Cloud Systems",
+            "title": "Software Developer",
+            "dates": "Jul 2023 – Present",
+            "bullets": [
+              "Architected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL, processing over 1.2M daily API events with 99.95% uptime.",
+              "Optimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from 1.8s to 320ms.",
+              "Led the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and improving Lighthouse performance scores.",
+              "Built automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions by 40%."
+            ]
+          },
+          {
+            "company": "Verve Digital Labs",
+            "title": "Junior Software Developer",
+            "dates": "Jun 2021 – Jun 2023",
+            "bullets": [
+              "Developed customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for a logistics platform serving 45,000+ monthly active users.",
+              "Integrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured logging.",
+              "Diagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support escalations by 30%."
+            ]
+          }
+        ],
+        "projects": [
+          {
+            "name": "PulseTrace",
+            "tech": [
+              "Go",
+              "React",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "bullets": [
+              "Built a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email webhooks.",
+              "Implemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+ monitored endpoints."
+            ]
+          },
+          {
+            "name": "QuickDiff",
+            "tech": [
+              "TypeScript",
+              "Next.js",
+              "Tailwind CSS"
+            ],
+            "bullets": [
+              "Created a browser-based JSON and YAML schema comparison utility with syntax highlighting and shareable diff links."
+            ]
+          }
+        ],
+        "skills": [
+          "TypeScript",
+          "JavaScript (ES6+)",
+          "Python",
+          "Go",
+          "SQL",
+          "React",
+          "Next.js",
+          "Node.js",
+          "Express",
+          "FastAPI",
+          "PostgreSQL",
+          "Redis",
+          "MongoDB",
+          "Elasticsearch",
+          "AWS (EC2, S3, RDS, Lambda)",
+          "Docker",
+          "Kubernetes",
+          "GitHub Actions",
+          "Linux",
+          "Git",
+          "REST APIs",
+          "GraphQL",
+          "Microservices",
+          "Jest",
+          "Pytest",
+          "CI/CD"
+        ]
+      },
+      "analysis": null,
+      "jobDescription": null,
+      "costMicroUsd": 3391,
+      "id": "b2d98b0f-5257-4d81-b19f-75ac9998f602",
+      "createdAt": "2026-12-13T05:31:40.049Z",
+      "updatedAt": "2026-12-13T05:31:40.049Z"
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
       "fileName": "Software-Developer-Resume-tailored.pdf",
       "fileSize": 7332,
       "rawText": "Aarav Mehta\nSoftware Developer\nPROFESSIONAL SUMMARY\nSoftware Developer with 4+ years of experience building, testing, and maintaining full-stack web applications\nand backend services. Proficient in TypeScript, Python, React, and PostgreSQL, with a strong background in\nimproving performance, writing automated tests, and delivering reliable production systems.\nEXPERIENCE\nSoftware Developer — Nimbus Cloud Systems | Jul 2023 – Present\n• Architected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL,\nprocessing over 1.2M daily API events with 99.95% uptime.\n• Built automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions by\n40%.\n• Optimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from 1.8s\nto 320ms.\n• Led the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and\nimproving Lighthouse performance scores.\nJunior Software Developer — Verve Digital Labs | Jun 2021 – Jun 2023\n• Developed customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for a\nlogistics platform serving 45,000+ monthly active users.\n• Integrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured logging.\n• Diagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support\nescalations by 30%.\nPROJECTS\nPulseTrace | Go, React, PostgreSQL, Docker\n• Built a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email webhooks.\n• Implemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+\nmonitored endpoints.\nQuickDiff | TypeScript, Next.js, Tailwind CSS\n• Created a browser-based JSON and YAML schema comparison utility with syntax highlighting and shareable\ndiff links.\nSKILLS\nTypeScript · JavaScript (ES6+) · Python · Go · SQL · React · Next.js · Node.js · Express · FastAPI ·\nPostgreSQL · Redis · MongoDB · Elasticsearch · AWS (EC2, S3, RDS, Lambda) · Docker · Kubernetes ·\nGitHub Actions · Linux · Git · REST APIs · GraphQL · Microservices · Jest · Pytest · CI/CD\nEDUCATION\nB.Tech in Computer Science and Engineering | National Institute of Technology, Surathkal | 2021 |\nCGPA: 8.6 / 10.0\n\n-- 1 of 1 --",
@@ -286,7 +380,7 @@
   "sessions": [
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
-      "resumeId": null,
+      "resumeId": "02ea16e1-55b4-48c1-a617-f39e5754429e",
       "mode": "live",
       "githubUrl": null,
       "githubRepoUrl": null,
@@ -296,13 +390,13 @@
       "linkedinUrl": null,
       "linkedinText": null,
       "maxQuestions": 20,
-      "role": "Software Engineer",
-      "level": "intern",
+      "role": "Software Developer",
+      "level": "mid",
       "interviewType": "mixed",
       "personaId": "standard",
       "practiceSignalsEnabled": false,
       "format": "panel",
-      "companySimulation": "campus_placement",
+      "companySimulation": "big_tech_loop",
       "speakers": [
         {
           "name": "Maya",
@@ -311,12 +405,16 @@
         {
           "name": "Jordan",
           "role": "Role specialist"
+        },
+        {
+          "name": "Sam",
+          "role": "Cross-functional partner"
         }
       ],
       "lengthPreset": "full_loop",
       "jobDescription": null,
       "plan": {
-        "opening_greeting": "Welcome to your intern Software Engineer live interview.",
+        "opening_greeting": "Welcome to your mid Software Developer live interview.",
         "questions": [
           {
             "id": 1,
@@ -330,13 +428,13 @@
       },
       "currentQuestionIndex": 0,
       "followupsUsed": 0,
-      "status": "in_progress",
-      "totalInputTokens": 1832,
-      "totalOutputTokens": 1045,
-      "totalCostMicroUsd": 2025,
-      "id": "884c6b58-74c1-41ef-b2f7-93cd14fe108e",
-      "startedAt": "2026-12-12T18:19:47.369Z",
-      "endedAt": null
+      "status": "completed",
+      "totalInputTokens": 15783,
+      "totalOutputTokens": 3006,
+      "totalCostMicroUsd": 13565,
+      "id": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "startedAt": "2026-12-13T05:26:35.606Z",
+      "endedAt": "2026-12-13T05:28:21.559Z"
     },
     {
       "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
@@ -838,13 +936,74 @@
       "createdAt": "2026-12-10T15:12:53.327Z"
     },
     {
+      "id": "c44713a0-9b8a-40b0-afb9-93a1154b1dd9",
       "role": "interviewer",
-      "content": "Live interview opening.",
+      "content": "Welcome, Aarav. I'm joined by Jordan and Sam. Which project from your background best highlights the engineering perspective you'd bring to our team?",
       "questionIndex": 0,
       "phase": "warmup",
-      "id": "d44bd538-595c-48d8-ba3d-2e95219df220",
-      "sessionId": "884c6b58-74c1-41ef-b2f7-93cd14fe108e",
-      "createdAt": "2026-12-12T18:19:47.369Z"
+      "capturedAtMs": 1797139598491,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.559Z"
+    },
+    {
+      "id": "4c678e18-5ac5-4b7a-bf60-190f18a222f4",
+      "role": "candidate",
+      "content": "Hi, can you see me?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "capturedAtMs": 1797139617173,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.560Z"
+    },
+    {
+      "id": "36f063f3-df23-42ea-9d3d-6b9dad3078ab",
+      "role": "interviewer",
+      "content": "Maya speaking. I can't see you, but I'm ready to hear about your engineering experience whenever you are.",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "capturedAtMs": 1797139617584,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.561Z"
+    },
+    {
+      "id": "085ea1a7-6291-4ae4-b6b8-48ab226e3bb2",
+      "role": "candidate",
+      "content": "Currently, I'm building a project based on JavaScript and TypeScript backend.",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "capturedAtMs": 1797139631351,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.562Z"
+    },
+    {
+      "id": "6e9dcb9b-73dc-497b-8b8d-50e22cba8e3d",
+      "role": "interviewer",
+      "content": "speaking. Got it. How does that project demonstrate your approach to system reliability or architecture?",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "capturedAtMs": 1797139631812,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.563Z"
+    },
+    {
+      "id": "a4d43dd9-440c-4100-b7f3-5f4cda7c404b",
+      "role": "candidate",
+      "content": "databases",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "capturedAtMs": 1797139643066,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.564Z"
+    },
+    {
+      "id": "b9629273-926c-4820-ba0c-1b15880e7f50",
+      "role": "interviewer",
+      "content": "Jordan speaking. Relying on databases for state requires solid recovery planning. How do you handle connection pooling or avoid data corruption during failures?",
+      "questionIndex": 3,
+      "phase": "warmup",
+      "capturedAtMs": 1797139643556,
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "createdAt": "2026-12-13T05:28:21.565Z"
     }
   ],
   "evaluations": [
@@ -962,6 +1121,45 @@
   ],
   "reports": [
     {
+      "id": "f43f5220-ce68-456c-9f89-599e6ef11169",
+      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "overall": {
+        "overall_score": 2.7,
+        "hire_signal": "no_hire",
+        "evidence_status": "ready",
+        "coaching_verified": true,
+        "summary": "Your overall score is based on the rubric scores with verified transcript citations.",
+        "top_strengths": [
+          "Asked a clear, direct question to check audio/video setup.",
+          "The candidate speaks clearly and directly mentions their active technical focus area."
+        ],
+        "top_improvements": [
+          "Did not address the interview question about which project best highlights their engineering perspective.",
+          "Provided no engineering details, technical background, or project examples.",
+          "The response is only one sentence long and barely begins to answer an open-ended request to hear about their engineering experience.",
+          "No career history, specific responsibilities, or accomplishments are mentioned."
+        ],
+        "practice_next": "In your next practice round, support each answer with concrete details."
+      },
+      "scoreScale": 10,
+      "cameraFeedback": {
+        "status": "available",
+        "eyeContact": {
+          "observation": "The eyes are oriented toward the camera in most of the provided views.",
+          "tip": "To maintain a natural connection, continue balancing camera focus with occasional glances away."
+        },
+        "posture": null
+      },
+      "totalCostMicroUsd": 13565,
+      "totalInputTokens": 15783,
+      "totalOutputTokens": 3006,
+      "questionCount": 0,
+      "userFeedback": null,
+      "itemFeedback": [],
+      "createdAt": "2026-12-13T05:28:21.559Z"
+    },
+    {
       "id": "3249d7f5-6ea6-4d01-834d-368734d69801",
       "sessionId": "059a4dcc-a268-4613-abbc-0ebc1f492c78",
       "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
@@ -1043,13 +1241,13 @@
   "questionSuggestions": [],
   "publishedQuestions": [],
   "privateGuides": {
-    "884c6b58-74c1-41ef-b2f7-93cd14fe108e": [
+    "3e40c092-e670-48d4-be49-cf7f44100456": [
       {
         "bankId": "core-shared-impact",
         "source": "curated",
         "difficulty": "medium",
         "phase": "warmup",
-        "question": "Could you share which project best highlights the type of engineering work you'd bring to our team?",
+        "question": "Which project from your background best highlights the engineering perspective and impact you'd want to bring to our team?",
         "objective": "Sets context briefly and connects an individual contribution to the target role.",
         "strongSignals": [
           "Sets context briefly and connects an individual contribution to the target role."
@@ -1060,48 +1258,52 @@
         "claimRefs": []
       },
       {
-        "bankId": "core-shared-adaptation",
-        "source": "curated",
-        "difficulty": "medium",
-        "phase": "resume_deep_dive",
-        "question": "Was there a past project that really stretched you beyond what you already knew how to do?",
-        "objective": "Identifies a specific challenge, seeks appropriate help, and describes what changed.",
-        "strongSignals": [
-          "Identifies a specific challenge, seeks appropriate help, and describes what changed."
-        ],
-        "clarifyProbe": "What made the situation unfamiliar?",
-        "deepenProbe": "What did you later do independently that you could not do before?",
-        "maxFollowups": 1,
-        "claimRefs": []
-      },
-      {
         "bankId": "core-shared-ownership",
         "source": "curated",
         "difficulty": "medium",
         "phase": "resume_deep_dive",
-        "question": "Could you walk me through a specific piece of work that you personally contributed to?",
+        "question": "Could you walk me through a specific piece of work you took ownership of and personally contributed to?",
         "objective": "Separates personal contribution from team effort and explains a decision.",
         "strongSignals": [
           "Separates personal contribution from team effort and explains a decision."
         ],
         "clarifyProbe": "Which part did you handle directly?",
         "deepenProbe": "What would you change if you did it again?",
-        "maxFollowups": 1,
-        "claimRefs": []
+        "maxFollowups": 2,
+        "claimRefs": [
+          "resume.project.1"
+        ]
       },
       {
-        "bankId": "core-general-intern-testing",
+        "bankId": "core-shared-trade-offs",
         "source": "curated",
-        "difficulty": "easy",
-        "phase": "technical_depth",
-        "question": "How would you go about testing a function designed to find the first repeated item in a list?",
-        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Tell us about a notable trade-off you had to navigate in a past project and how you went about evaluating it.",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
         "strongSignals": [
-          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+          "Identifies alternatives and explains the outcome with specific evidence."
         ],
-        "clarifyProbe": "What should happen for an empty list?",
-        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
-        "maxFollowups": 1,
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 2,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-general-mid-observability",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "If a recent release started causing an uptick in request errors, how would you go about identifying the root cause?",
+        "objective": "Compares cohorts and baselines and checks plausible confounding factors.",
+        "strongSignals": [
+          "Compares cohorts and baselines and checks plausible confounding factors."
+        ],
+        "clarifyProbe": "What would you compare first?",
+        "deepenProbe": "How would you isolate the effect if traffic patterns also changed?",
+        "maxFollowups": 2,
         "claimRefs": []
       },
       {
@@ -1109,14 +1311,14 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "How would you approach designing a service that handles background tasks?",
+        "question": "How would you approach designing a reliable service that processes asynchronous background tasks?",
         "objective": "Clarifies requirements and explains job state, failure handling, and backpressure.",
         "strongSignals": [
           "Clarifies requirements and explains job state, failure handling, and backpressure."
         ],
         "clarifyProbe": "What guarantee does a caller need?",
         "deepenProbe": "How would you handle a spike that lasts longer than worker capacity?",
-        "maxFollowups": 1,
+        "maxFollowups": 2,
         "claimRefs": []
       },
       {
@@ -1124,14 +1326,14 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "If a feature works fine in a small test environment but fails with realistic data, how would you investigate it?",
+        "question": "Imagine a feature passes all your small-scale tests but starts failing once it encounters realistic production data—how would you investigate?",
         "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
         "strongSignals": [
           "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
         ],
         "clarifyProbe": "What would you change first in the test?",
         "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
-        "maxFollowups": 1,
+        "maxFollowups": 2,
         "claimRefs": []
       },
       {
@@ -1139,14 +1341,14 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "behavioral_ownership",
-        "question": "Can you tell me about a time when you had to move forward with unclear expectations?",
+        "question": "Can you share an instance where you had to push a project forward despite having unclear requirements or expectations?",
         "objective": "Clarifies the uncertainty and describes a reversible first step.",
         "strongSignals": [
           "Clarifies the uncertainty and describes a reversible first step."
         ],
         "clarifyProbe": "What did you ask before starting?",
         "deepenProbe": "How did you adapt when your first assumption was wrong?",
-        "maxFollowups": 1,
+        "maxFollowups": 2,
         "claimRefs": []
       },
       {
@@ -1154,14 +1356,14 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "behavioral_ownership",
-        "question": "Could you share an example of a disagreement on a team that you helped resolve?",
+        "question": "Tell me about a time you encountered a strong technical disagreement with a teammate and helped guide everyone toward a resolution.",
         "objective": "Describes each perspective, their role, and a constructive outcome.",
         "strongSignals": [
           "Describes each perspective, their role, and a constructive outcome."
         ],
         "clarifyProbe": "How did you learn what mattered to the other person?",
         "deepenProbe": "How would you handle it if no one agreed on the outcome?",
-        "maxFollowups": 1,
+        "maxFollowups": 2,
         "claimRefs": []
       }
     ]
@@ -1173,14 +1375,16 @@
     "usr_a1c8a039-ce0a-4e3e-9ec1-a78b6a9d1155:interview_start:2026-12-11": 2,
     "usr_9e49bf7a-b4a2-4fbd-b082-7792795284e8:interview_start:2026-12-11": 20,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-12": 2,
-    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-12": 1
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-12": 1,
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 1,
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-13": 1
   },
   "coachingProfiles": {
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1": {
       "weakCompetencies": [],
-      "completedInterviewCount": 0,
-      "basedOnInterviewCount": 0,
-      "updatedAt": null
+      "completedInterviewCount": 1,
+      "basedOnInterviewCount": 1,
+      "updatedAt": "2026-12-13T05:28:21.559Z"
     }
   }
 }
