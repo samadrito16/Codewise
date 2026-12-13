@@ -376,3 +376,36 @@ it('does not offer to fix an execution service quota error', async () => {
   expect(screen.queryByRole('button', { name: 'Fix failing run' })).toBeNull();
   expect(apiFetch).not.toHaveBeenCalled();
 });
+
+it('uses the current failed run for a follow-up and reviews the repair before running it', async () => {
+  const starter = 'console.log("original");';
+  const firstEdit = 'console.log("first edit");';
+  const repair = 'console.log("working");';
+  const response = (oldText: string, newText: string, summary: string) => executionStream({
+    type: 'rewrite', autoRun: true, edits: [{ startLine: 1, endLine: 1, oldText, newText, explanation: summary }],
+  }, summary);
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('javascript'));
+  localStorage.setItem('codewise-editor-code-javascript', JSON.stringify(starter));
+  vi.mocked(apiFetch).mockResolvedValueOnce(response(starter, firstEdit, 'First proposal'))
+    .mockResolvedValueOnce(response(firstEdit, repair, 'Repair proposal'));
+  vi.mocked(runJsInWorker)
+    .mockResolvedValueOnce({ success: false, verdict: 'Runtime Error', stdout: 'first output', stderr: 'Example failure',
+      runtimeMs: 1, engine: 'isolated-worker' })
+    .mockResolvedValueOnce({ success: true, verdict: 'Accepted', stdout: 'working', runtimeMs: 1, engine: 'isolated-worker' });
+  render(<StandaloneEditor />);
+  fireEvent.click(screen.getByRole('button', { name: 'AI Assistant' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ask the editor assistant' }), {
+    target: { value: 'Fix the code and run it' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Send command' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Accept and run/ }));
+  await screen.findByText('Fix attempt 1/2');
+  expect(JSON.parse(String(vi.mocked(apiFetch).mock.calls[1][1]?.body))).toMatchObject({
+    code: firstEdit, consoleOutput: 'first output', consoleError: 'Example failure',
+  });
+  expect(runJsInWorker).toHaveBeenCalledTimes(1);
+  fireEvent.click(await screen.findByRole('button', { name: /Accept and run/ }));
+  await screen.findByText('working');
+  expect(runJsInWorker).toHaveBeenCalledTimes(2);
+  expect(apiFetch).toHaveBeenCalledTimes(2);
+});
