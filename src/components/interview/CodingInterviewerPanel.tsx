@@ -3,7 +3,6 @@ import { Mic, MicOff, RotateCcw, Volume2 } from 'lucide-react';
 import type { LiveInterviewCaption } from '../../hooks/useLiveInterview';
 import type { InterviewerPersonaId } from '../../types/interview';
 import { getInterviewerPersonaLabel } from '../../lib/interview/personas';
-import InterviewerOrb, { resolveInterviewerOrbMode } from './InterviewerOrb';
 import SmoothTranscriptText from './SmoothTranscriptText';
 
 interface CodingInterviewerPanelProps {
@@ -27,18 +26,13 @@ export default function CodingInterviewerPanel({
   const status = phase === 'ready'
     ? interviewerSpeaking ? 'Interviewer speaking' : candidateSpeaking ? 'Listening' : 'Connected'
     : phase === 'connecting' ? 'Connecting' : phase === 'finishing' ? 'Finishing' : 'Stopped';
-  const orbMode = resolveInterviewerOrbMode({
-    phase,
-    interviewerSpeaking,
-    candidateSpeaking: candidateSpeaking && !muted,
-  });
   const recentCaptions = captions.slice(-6);
 
   return (
     <section className="shrink-0 border-b px-4 py-2.5" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }} aria-label="AI coding interviewer">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-xs">
-          <InterviewerOrb mode={orbMode} size={20} />
+          <span className={`h-2 w-2 rounded-full ${phase === 'ready' ? 'bg-emerald-500' : phase === 'connecting' ? 'bg-amber-400' : 'bg-rose-400'}`} aria-hidden="true" />
           <strong className="text-primary">AI interviewer: {status}</strong>
           <span className="text-muted">· {getInterviewerPersonaLabel(personaId)}</span>
           <span className="text-muted">Voice only · {ratePerMinute} credit/min</span>

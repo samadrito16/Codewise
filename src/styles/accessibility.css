@@ -137,10 +137,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     animation: none;
     transform: scaleY(0.65);
   }
-  .ca-transcript-word {
+  .ca-transcript-word,
+  .ca-disclosure-body {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+  .ca-disclosure-chevron {
+    transition: none;
+  }
+  .ca-hold-confirm-fill {
+    transition: opacity 160ms ease-out;
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+  .ca-hold-confirm[data-holding='true'] .ca-hold-confirm-fill {
+    transition: opacity 2000ms linear;
+    opacity: 1;
   }
 }
 

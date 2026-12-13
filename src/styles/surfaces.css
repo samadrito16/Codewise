@@ -17,6 +17,38 @@
   animation: ca-transcript-word-in 140ms var(--ca-ease-out) both;
 }
 
+@keyframes ca-disclosure-in {
+  0% { opacity: 0; transform: translateY(-4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.ca-disclosure-body {
+  animation: ca-disclosure-in 200ms var(--ca-ease-out) both;
+}
+
+.ca-disclosure-chevron {
+  transition: transform 160ms var(--ca-ease-out);
+}
+
+.ca-hold-confirm {
+  position: relative;
+  overflow: hidden;
+}
+
+.ca-hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, #ef4444 22%, transparent);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ca-ease-out);
+}
+
+.ca-hold-confirm[data-holding='true'] .ca-hold-confirm-fill {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 2000ms linear;
+}
+
 @layer base {
   *, ::after, ::before, ::backdrop, ::file-selector-button {
     border-color: var(--ca-border);

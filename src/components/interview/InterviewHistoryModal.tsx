@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   Calendar,
@@ -22,6 +23,7 @@ export default function InterviewHistoryModal({
   onClose,
   history,
 }: InterviewHistoryModalProps) {
+  const reduceMotion = useReducedMotion();
   // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
@@ -31,8 +33,6 @@ export default function InterviewHistoryModal({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const totalRounds = history.length;
   const passedRounds = history.filter(
@@ -47,24 +47,35 @@ export default function InterviewHistoryModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Interview Attempt History"
-    >
-      {/* Background click overlay */}
-      <div
-        className="absolute inset-0"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="interview-history-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Interview Attempt History"
+        >
+          {/* Background click overlay */}
+          <div
+            className="absolute inset-0"
+            onClick={onClose}
+            aria-hidden="true"
+          />
 
-      {/* Centered Modal Card */}
-      <div
-        className="apple-glass-sheet relative z-10 w-full max-w-4xl max-h-[85vh] rounded-2xl border flex flex-col overflow-hidden"
-        style={{ borderColor: 'var(--ca-border)' }}
-      >
+          {/* Centered Modal Card */}
+          <motion.div
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+            transition={{ duration: reduceMotion ? 0.16 : 0.2, ease: [0.32, 0.72, 0, 1] }}
+            className="apple-glass-sheet relative z-10 w-full max-w-4xl max-h-[85vh] rounded-2xl border flex flex-col overflow-hidden"
+            style={{ borderColor: 'var(--ca-border)' }}
+          >
         {/* Modal Header */}
         <div
           className="flex items-center justify-between p-5 sm:p-6 border-b shrink-0"
@@ -256,7 +267,9 @@ export default function InterviewHistoryModal({
             Close
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

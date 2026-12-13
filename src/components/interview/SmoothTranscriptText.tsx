@@ -44,7 +44,7 @@ export default function SmoothTranscriptText({
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (finished || prefersReducedMotion) {
+    if (role === 'user' || finished || prefersReducedMotion) {
       setRevealedCount(tokens.length);
       return;
     }
@@ -78,7 +78,13 @@ export default function SmoothTranscriptText({
         timerRef.current = null;
       }
     };
-  }, [finished, prefersReducedMotion, revealedCount, tokens]);
+  }, [role, finished, prefersReducedMotion, revealedCount, tokens]);
+
+  if (role === 'user') {
+    return <span className={className}>{text}{!finished && (
+      <span className="ml-1 text-xs text-muted">{text ? '…' : 'Transcribing…'}</span>
+    )}</span>;
+  }
 
   const visibleTokens = finished || prefersReducedMotion ? tokens : tokens.slice(0, revealedCount);
   const isStreaming = !finished;
@@ -99,7 +105,7 @@ export default function SmoothTranscriptText({
       {isStreaming && (
         <span className="ml-1.5 inline-flex translate-y-[2px] align-middle" aria-hidden="true">
           <InterviewerOrb
-            mode={role === 'assistant' ? 'speaking' : 'listening'}
+            mode="speaking"
             size={20}
           />
         </span>

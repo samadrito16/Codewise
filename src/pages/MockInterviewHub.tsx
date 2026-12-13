@@ -4,11 +4,10 @@ import { AlertCircle, AudioLines, Briefcase, Check, ClipboardList, Clock, Code2,
 import HubHeader from '../components/ui/HubHeader';
 import type { LucideIcon } from 'lucide-react';
 import { SpeakerContributions } from '../components/interview/SpeakerContributions';
-import InterviewerOrb, { resolveInterviewerOrbMode } from '../components/interview/InterviewerOrb';
 import SmoothTranscriptText from '../components/interview/SmoothTranscriptText';
 import InterviewerPersonaSelector from '../components/interview/InterviewerPersonaSelector';
 import { InterviewProgress, InterviewSkeleton } from '../components/interview/InterviewProgress';
-import { useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getInterviewFormat, INTERVIEW_FORMATS } from '../lib/mockInterviewFormats';
 import { COMPANY_INTERVIEW_SIMULATIONS, type CompanySimulation, getCompanySimulationLabel } from '../lib/companyInterviewSimulations';
 import { getInterviewerPersonaLabel } from '../lib/interview/personas';
@@ -365,6 +364,7 @@ export default function MockInterviewHub() {
   const activeSimulation = activeSetup?.companySimulation ?? companySimulation;
   const activeSimulationDetails = COMPANY_INTERVIEW_SIMULATIONS[activeSimulation];
   const speakers = activeSetup?.speakers ?? [];
+  const SimulationIcon = SIMULATION_ICONS[activeSimulation];
   const showCamera = live.phase === 'ready' && !finishing;
   const hostLabel = activeFormat === 'group_discussion' ? 'AI group' : activeFormat === 'panel' ? 'AI panel' : 'Interviewer';
   const liveStatus = finishing ? 'Preparing your report…'
@@ -377,12 +377,7 @@ export default function MockInterviewHub() {
   const avatarState = showCamera && live.interviewerSpeaking ? 'speaking'
     : showCamera && live.candidateSpeaking && !live.muted ? 'listening'
     : showCamera && live.thinking ? 'thinking' : 'idle';
-  const orbMode = resolveInterviewerOrbMode({
-    phase: finishing ? 'finishing' : live.phase,
-    thinking: live.thinking,
-    interviewerSpeaking: live.interviewerSpeaking,
-    candidateSpeaking: live.candidateSpeaking && !live.muted,
-  });
+  const AvatarIcon = { speaking: AudioLines, listening: Mic, thinking: Clock, idle: SimulationIcon }[avatarState];
 
   return (
     <div className={liveActive ? "page-content mx-auto w-full max-w-[1320px] space-y-5 pb-8 pt-2 sm:pt-5" : "w-full space-y-4"}>
@@ -408,8 +403,11 @@ export default function MockInterviewHub() {
         <div className="space-y-4">
           <section aria-labelledby="live-session-title" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-3xl bg-[#241d1b] bg-[radial-gradient(ellipse_at_top_right,#684131_0%,transparent_75%)] p-4 text-[#fff7f1] sm:p-6">
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-              <div data-state={avatarState} className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/5 sm:size-12 sm:rounded-2xl">
-                <InterviewerOrb mode={orbMode} size={32} theme="dark" />
+              <div data-state={avatarState} className={`grid size-9 shrink-0 place-items-center rounded-xl border border-white/20 sm:size-12 sm:rounded-2xl ${{
+                listening: 'bg-emerald-950 text-emerald-200', thinking: 'bg-amber-950 text-amber-200',
+                speaking: 'bg-indigo-950 text-indigo-200', idle: 'bg-white/10 text-[#ffcaad]',
+              }[avatarState]}`}>
+                <AvatarIcon className="size-5 sm:size-6" aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#ffcaad]">
@@ -449,18 +447,10 @@ export default function MockInterviewHub() {
                   <MessagesSquare size={19} className="text-secondary" aria-hidden="true" /> Live transcript
                 </h2>
                 <span role="status" className="inline-flex items-center gap-2 rounded-full bg-[var(--ca-surface-muted)] px-3 py-1.5 text-xs font-semibold text-primary">
-                  <InterviewerOrb mode={orbMode} size={20} />
+                  <span className={`size-2 shrink-0 rounded-full ${showCamera && !live.muted ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-[var(--ca-text-muted)]'}`} aria-hidden="true" />
                   {liveStatus}
                 </span>
               </header>
-              {avatarState === 'listening' && (
-                <div aria-hidden="true" className="flex h-9 items-center justify-center gap-1 border-b border-[var(--ca-border)]">
-                  {[0.25, 0.4, 0.55, 0.8, 1, 0.75, 0.5, 0.35, 0.2].map((scale, index) => (
-                    <span key={index} className="h-6 w-1 rounded-full bg-emerald-500 motion-safe:transition-transform"
-                      style={{ transform: `scaleY(${reduceMotion ? scale : Math.max(0.12, Math.min(1, live.micLevel * 7) * scale)})` }} />
-                  ))}
-                </div>
-              )}
               {speakers.length > 0 && (
                 <ul aria-label="AI participants" className="flex flex-wrap gap-2 border-b border-[var(--ca-border)] px-4 py-3 sm:px-5">
                   {speakers.map((speaker) => (
@@ -481,31 +471,60 @@ export default function MockInterviewHub() {
                 aria-label="Transcript messages"
                 className="min-h-48 max-h-[min(420px,55vh)] space-y-5 overflow-y-auto overscroll-contain p-4 focus-visible:outline-offset-[-4px] sm:min-h-80 sm:p-5"
               >
-                {finishing || live.phase === 'connecting' ? <InterviewSkeleton label={liveStatus} /> : live.captions.length === 0 ? (
-                  <div className="flex min-h-36 flex-col items-center justify-center gap-3 py-5 text-center sm:min-h-64">
-                    <span className="grid size-11 place-items-center rounded-xl bg-[var(--ca-surface-muted)] text-secondary"><AudioLines size={20} aria-hidden="true" /></span>
-                    <p className="text-sm text-secondary">{live.phase === 'idle' ? 'No transcript was recorded.' : 'The transcript will appear when someone speaks.'}</p>
-                  </div>
-                ) : live.captions.map((caption) => {
-                  const interviewer = caption.role === 'assistant';
-                  return (
-                    <div key={caption.id} className={`flex items-start gap-2.5 ${interviewer ? 'justify-start' : 'flex-row-reverse'}`}>
-                      <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${interviewer ? 'bg-[var(--ca-surface-muted)] text-primary' : 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]'}`}>
-                        {interviewer ? <AudioLines size={16} aria-hidden="true" /> : <UserRound size={16} aria-hidden="true" />}
-                      </span>
-                      <div className={`min-w-0 max-w-2xl ${interviewer ? '' : 'text-right'}`}>
-                        <div className="mb-1.5 text-xs font-semibold text-secondary">
-                          {interviewer ? hostLabel : 'You'}{caption.interrupted ? ' · Interrupted' : ''}
-                        </div>
-                        <div className={`rounded-2xl border border-[var(--ca-border)] px-3.5 py-2.5 text-left text-sm leading-relaxed break-words text-primary ${interviewer ? 'rounded-tl-md bg-[var(--ca-surface-muted)]/55' : 'rounded-tr-md bg-[color-mix(in_srgb,var(--ca-accent-solid)_10%,var(--ca-surface))]'}`}>
-                          {interviewer && speakers.length && caption.finished
-                            ? <SpeakerContributions text={caption.text} speakers={speakers} />
-                            : <SmoothTranscriptText text={caption.text} finished={caption.finished} role={caption.role} />}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                <AnimatePresence mode="wait" initial={false}>
+                  {finishing || live.phase === 'connecting' ? (
+                    <motion.div
+                      key="transcript-skeleton"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+                    >
+                      <InterviewSkeleton label={liveStatus} />
+                    </motion.div>
+                  ) : live.captions.length === 0 ? (
+                    <motion.div
+                      key="transcript-empty"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+                      className="flex min-h-36 flex-col items-center justify-center gap-3 py-5 text-center sm:min-h-64"
+                    >
+                      <span className="grid size-11 place-items-center rounded-xl bg-[var(--ca-surface-muted)] text-secondary"><AudioLines size={20} aria-hidden="true" /></span>
+                      <p className="text-sm text-secondary">{live.phase === 'idle' ? 'No transcript was recorded.' : 'The transcript will appear when someone speaks.'}</p>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="transcript-list"
+                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 4 }}
+                      animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+                      transition={{ duration: reduceMotion ? 0.16 : 0.18, ease: [0.23, 1, 0.32, 1] }}
+                      className="space-y-5"
+                    >
+                      {live.captions.map((caption) => {
+                        const interviewer = caption.role === 'assistant';
+                        return (
+                          <div key={caption.id} className={`flex items-start gap-2.5 ${interviewer ? 'justify-start' : 'flex-row-reverse'}`}>
+                            <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${interviewer ? 'bg-[var(--ca-surface-muted)] text-primary' : 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]'}`}>
+                              {interviewer ? <AudioLines size={16} aria-hidden="true" /> : <UserRound size={16} aria-hidden="true" />}
+                            </span>
+                            <div className={`min-w-0 max-w-2xl ${interviewer ? '' : 'text-right'}`}>
+                              <div className="mb-1.5 text-xs font-semibold text-secondary">
+                                {interviewer ? hostLabel : 'You'}{caption.interrupted ? ' · Interrupted' : ''}
+                              </div>
+                              <div className={`rounded-2xl border border-[var(--ca-border)] px-3.5 py-2.5 text-left text-sm leading-relaxed break-words text-primary ${interviewer ? 'rounded-tl-md bg-[var(--ca-surface-muted)]/55' : 'rounded-tr-md bg-[color-mix(in_srgb,var(--ca-accent-solid)_10%,var(--ca-surface))]'}`}>
+                                {interviewer && speakers.length && caption.finished
+                                  ? <SpeakerContributions text={caption.text} speakers={speakers} />
+                                  : <SmoothTranscriptText text={caption.text} finished={caption.finished} role={caption.role} />}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </section>
 

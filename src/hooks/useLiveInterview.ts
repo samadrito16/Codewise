@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import { LiveMediaClient } from '../lib/ai/liveMediaClient';
 import type { InterviewerPersonaId } from '../types/interview';
+
+const REPLY_TIMEOUT = 'The interviewer is taking too long. Please speak again to continue.';
 
 interface Billing {
   creditsUsedInSession: number;
@@ -15,6 +17,7 @@ export interface LiveInterviewCaption {
   text: string;
   finished: boolean;
   interrupted?: boolean;
+  speaker?: string;
   timestamp: number;
   speechStartedAt?: number;
   speechEndedAt?: number;
@@ -34,10 +37,10 @@ type ServerEvent =
   | { type: 'ready'; voice: string; maxSessionSeconds: number }
   | ({ type: 'billing_tick' } & Billing)
   | { type: 'error'; message: string }
-  | { type: 'audio'; data: string; caption?: string }
-  | { type: 'caption'; role: 'user' | 'assistant'; text: string; finished?: boolean; id?: number; replace?: boolean }
+  | { type: 'audio'; speaker?: string; data: string; caption?: string }
+  | { type: 'caption'; speaker?: string; role: 'user' | 'assistant'; text: string; finished?: boolean; id?: number; replace?: boolean }
   | { type: 'speech_start'; id?: number; timestamp?: number }
-  | { type: 'speech_end'; id: number; timestamp?: number; endSilenceMs?: number }
+  | { type: 'speech_end'; dictating?: boolean; id: number; timestamp?: number; endSilenceMs?: number }
   | { type: 'turn_complete'; timestamp?: number }
   | { type: 'interaction_status'; status: 'IN_PROGRESS' | 'IDLE' }
   | { type: 'interview_ended' }
@@ -51,6 +54,8 @@ interface InterviewConnection {
   finishing: boolean;
   practiceSignalsEnabled: boolean;
   captionTimers: Set<number>;
+  userIds: Map<number, number>;
+  pendingDictation: Set<number>;
   pendingAssistantCaptionRelease: boolean;
   startupTimer?: number;
   estimatedSpeechEnd?: number;
@@ -60,6 +65,23 @@ interface SpeechTiming {
   speechStartedAt?: number;
   speechEndedAt?: number;
   responseLatencyMs?: number;
+}
+
+// Keep individual events for timing and reporting. Only group the display copy.
+function displayCaptions(events: LiveInterviewCaption[]) {
+  const blocks: LiveInterviewCaption[] = [];
+  for (const event of events) {
+    if (event.finished && !event.text.trim()) continue;
+    const last = blocks[blocks.length - 1];
+    if (last && last.role === event.role && last.speaker === event.speaker) {
+      last.text = last.text.trimEnd() + ' ' + event.text.trimStart();
+      last.finished = event.finished;
+      last.interrupted = event.interrupted;
+    } else {
+      blocks.push({ ...event });
+    }
+  }
+  return blocks;
 }
 
 export function useLiveInterview(voice?: string) {
@@ -120,6 +142,15 @@ export function useLiveInterview(voice?: string) {
     lastAssistantCaptionId.current = undefined;
   }, []);
 
+  useEffect(() => {
+    if (!thinking || interviewerSpeaking || candidateSpeaking) return;
+    const timer = window.setTimeout(() => {
+      setThinking(false);
+      setError(REPLY_TIMEOUT);
+    }, 30_000);
+    return () => window.clearTimeout(timer);
+  }, [thinking, interviewerSpeaking, candidateSpeaking]);
+
   useEffect(() => () => stop(), [stop]);
 
   const toggleMute = useCallback(() => {
@@ -145,8 +176,12 @@ export function useLiveInterview(voice?: string) {
       // Input transcription arrives independently from playback. Keep receiving it briefly
       // after flushing the mic so a final sentence can still reach the report.
       await new Promise<void>((resolve) => window.setTimeout(resolve, 1500));
+      const deadline = Date.now() + 6500;
+      while (connection.current === active && active.pendingDictation.size && Date.now() < deadline) {
+        await new Promise<void>(resolve => window.setTimeout(resolve, 100));
+      }
     }
-    const transcript = latestCaptions.current;
+    const transcript = latestCaptions.current.filter(caption => caption.text.trim());
     if (connection.current === active) stop();
     return transcript;
   }, [stop]);
@@ -186,7 +221,7 @@ export function useLiveInterview(voice?: string) {
     }, audio);
     const active: InterviewConnection = {
       abort: new AbortController(), media, ready: false, finishing: false, practiceSignalsEnabled,
-      captionTimers: new Set(), pendingAssistantCaptionRelease: false,
+      captionTimers: new Set(), userIds: new Map(), pendingDictation: new Set(), pendingAssistantCaptionRelease: false,
     };
     connection.current = active;
 
@@ -253,7 +288,7 @@ export function useLiveInterview(voice?: string) {
         setThinking(false);
       };
 
-      const finishAssistantCaption = () => {
+      const finishAssistantCaption = (speakerChange = false) => {
         const id = activeCaptionIds.current.assistant;
         if (id !== undefined) {
           latestCaptions.current = latestCaptions.current.map(caption =>
@@ -261,18 +296,26 @@ export function useLiveInterview(voice?: string) {
           setCaptions(latestCaptions.current);
         }
         activeCaptionIds.current.assistant = undefined;
-        active.pendingAssistantCaptionRelease = false;
+        if (!speakerChange) active.pendingAssistantCaptionRelease = false;
       };
 
       const appendCaption = (message: Extract<ServerEvent, { type: 'caption' }>) => {
         const role = message.role;
         if (role === 'assistant' && active.finishing) return;
+        if (role === 'assistant' && message.speaker && activeCaptionIds.current.assistant !== undefined
+          && latestCaptions.current.find(c => c.id === activeCaptionIds.current.assistant)?.speaker !== message.speaker) {
+          finishAssistantCaption(true);
+        }
         let id = activeCaptionIds.current[role];
-        if (role === 'user' && message.id !== undefined
-          && (activeUserServerCaptionId.current !== message.id || id === undefined)) {
-          id = ++captionCounter.current;
-          activeCaptionIds.current.user = id;
-          activeUserServerCaptionId.current = message.id;
+        if (role === 'user' && message.id !== undefined) {
+          id = active.userIds.get(message.id);
+          if (id === undefined) {
+            id = ++captionCounter.current;
+            active.userIds.set(message.id, id);
+            activeCaptionIds.current.user = id;
+            activeUserServerCaptionId.current = message.id;
+          }
+          if (message.finished) active.pendingDictation.delete(message.id);
         } else if (id === undefined) {
           id = ++captionCounter.current;
           activeCaptionIds.current[role] = id;
@@ -294,7 +337,7 @@ export function useLiveInterview(voice?: string) {
             ? speechTimingByServerId.current.get(message.id)
             : undefined;
           next.push({
-            id, role, text: message.text, finished: Boolean(message.finished),
+            id, role, speaker: message.speaker, text: message.text, finished: Boolean(message.finished),
             timestamp: timing?.speechStartedAt ?? Date.now(),
             ...(timing ?? {}),
           });
@@ -325,12 +368,14 @@ export function useLiveInterview(voice?: string) {
           });
         } else if (message.type === 'audio') {
           if (!active.finishing) {
+            setThinking(false);
+            setError(previous => previous === REPLY_TIMEOUT ? '' : previous);
             const delay = media.play(message.data);
             if (message.caption) {
               let timer = 0;
               timer = window.setTimeout(() => {
                 active.captionTimers.delete(timer);
-                appendCaption({ type: 'caption', role: 'assistant', text: message.caption! });
+                appendCaption({ type: 'caption', role: 'assistant', speaker: message.speaker, text: message.caption! });
                 if (active.pendingAssistantCaptionRelease && active.captionTimers.size === 0) {
                   finishAssistantCaption();
                 }
@@ -399,11 +444,12 @@ export function useLiveInterview(voice?: string) {
               setCaptions(latestCaptions.current);
             }
           }
-          if (activeUserServerCaptionId.current === message.id) {
-            const id = activeCaptionIds.current.user;
-            latestCaptions.current = latestCaptions.current.map((caption) =>
-              caption.id === id ? { ...caption, finished: true } : caption);
-            setCaptions(latestCaptions.current);
+          if (message.dictating) {
+            active.pendingDictation.add(message.id);
+            // Reserve the answer's position before the interviewer can reply.
+            if (!active.userIds.has(message.id)) {
+              appendCaption({ type: 'caption', role: 'user', id: message.id, text: '', finished: false });
+            }
           }
         } else if (message.type === 'turn_complete') {
           if (active.practiceSignalsEnabled && message.timestamp !== undefined) {
@@ -417,6 +463,7 @@ export function useLiveInterview(voice?: string) {
         } else if (message.type === 'interview_ended') {
           setEndedByInterviewer(true);
         } else if (message.type === 'error') {
+          setThinking(false);
           setError(message.message);
         }
       };
@@ -476,7 +523,7 @@ export function useLiveInterview(voice?: string) {
     const startedAt = Date.now();
     const deadline = startedAt + timeoutMs;
     while (connection.current === active && active.ready && !active.finishing && Date.now() < deadline) {
-      if (latestCaptions.current.some(caption => caption.role === 'user' && caption.finished && caption.timestamp >= startedAt)) return true;
+      if (latestCaptions.current.some(caption => caption.role === 'user' && caption.finished && caption.text.trim() && caption.timestamp >= startedAt)) return true;
       await new Promise<void>(resolve => window.setTimeout(resolve, 200));
     }
     return false;
@@ -484,7 +531,7 @@ export function useLiveInterview(voice?: string) {
 
   return {
     phase,
-    captions,
+    captions: useMemo(() => displayCaptions(captions), [captions]),
     muted,
     micLevel,
     thinking,

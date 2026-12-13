@@ -2,6 +2,100 @@
   "resumes": [
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "fileName": "Software Developer Resume.pdf",
+      "fileSize": 104735,
+      "rawText": "Aarav Mehta\nSoftware Developer\nBengaluru, India | [REDACTED_PHONE] | [REDACTED_EMAIL] | [REDACTED_PROFILE] | [REDACTED_PROFILE]\nPROFESSIONAL SUMMARY\nSoftware Developer with 4+ years of experience designing, building, and scaling full-stack web\napplications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL,\nwith a strong track record of improving API performance, automating CI/CD workflows, and delivering\nreliable production systems.\nTECHNICAL SKILLS\nLanguages \tTypeScript, JavaScript (ES6+), Python, Go, SQL\nFrameworks \tReact, Next.js, Node.js, Express, FastAPI\nDatabases \tPostgreSQL, Redis, MongoDB, Elasticsearch\nCloud & DevOps AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions, Linux\nTools & Practices Git, REST APIs, GraphQL, Microservices, Jest, Pytest, CI/CD\nPROFESSIONAL EXPERIENCE\nSoftware Developer — Nimbus Cloud Systems \tJul 2023 – Present\nBengaluru, India\nArchitected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL,\nprocessing over 1.2M daily API events with 99.95% uptime.\nOptimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from\n1.8s to 320ms.\nLed the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and\nimproving Lighthouse performance scores.\nBuilt automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions\nby 40%.\nJunior Software Developer — Verve Digital Labs \tJun 2021 – Jun 2023\nBengaluru, India\nDeveloped customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for\na logistics platform serving 45,000+ monthly active users.\nIntegrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured\nlogging.\nDiagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support\nescalations by 30%.\nSELECTED PROJECTS\nPulseTrace — Go, React, PostgreSQL, Docker \t[REDACTED_PROFILE]\nBuilt a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email\nwebhooks.\nImplemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+\nmonitored endpoints.\n\n-- 1 of 2 --\n\nQuickDiff — TypeScript, Next.js, Tailwind CSS \tquickdiff.demo.dev\nCreated a browser-based JSON and YAML schema comparison utility with syntax highlighting and\nshareable diff links.\nEDUCATION\nB.Tech in Computer Science and Engineering — National Institute of Technology,\nSurathkal\n2021\nSurathkal, India | CGPA: 8.6 / 10.0\n\n-- 2 of 2 --",
+      "contactDetails": "Bengaluru, India | +91 98765\n43210 | aarav.mehta@example.com | github.com/aaravmehta | linkedin.com/in/aaravmehta",
+      "parsed": {
+        "name": "Aarav Mehta",
+        "summary": "Software Developer with 4+ years of experience designing, building, and scaling full-stack web applications and distributed backend services. Proficient in TypeScript, Python, React, and PostgreSQL, with a strong track record of improving API performance, automating CI/CD workflows, and delivering reliable production systems.",
+        "experience": [
+          {
+            "company": "Nimbus Cloud Systems",
+            "title": "Software Developer",
+            "dates": "Jul 2023 – Present",
+            "bullets": [
+              "Architected and deployed a multi-tenant billing and usage-metering service in Node.js and PostgreSQL, processing over 1.2M daily API events with 99.95% uptime.",
+              "Optimized slow reporting queries and introduced Redis caching, reducing p95 dashboard load times from 1.8s to 320ms.",
+              "Led the migration of 14 legacy frontend views to React and TypeScript, cutting bundle size by 28% and improving Lighthouse performance scores.",
+              "Built automated integration test suites and GitHub Actions CI/CD pipelines, reducing release regressions by 40%."
+            ]
+          },
+          {
+            "company": "Verve Digital Labs",
+            "title": "Junior Software Developer",
+            "dates": "Jun 2021 – Jun 2023",
+            "bullets": [
+              "Developed customer-facing web portals and RESTful backend APIs using Python (FastAPI) and React for a logistics platform serving 45,000+ monthly active users.",
+              "Integrated Stripe webhooks and OAuth 2.0 authentication with idempotent retry logic and structured logging.",
+              "Diagnosed and resolved high-priority production incidents and memory leaks, lowering monthly support escalations by 30%."
+            ]
+          }
+        ],
+        "projects": [
+          {
+            "name": "PulseTrace",
+            "tech": [
+              "Go",
+              "React",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "bullets": [
+              "Built a lightweight API uptime and latency monitoring tool with real-time alerting via Slack and email webhooks.",
+              "Implemented concurrent health-check workers in Go and time-series aggregation queries supporting 500+ monitored endpoints."
+            ]
+          },
+          {
+            "name": "QuickDiff",
+            "tech": [
+              "TypeScript",
+              "Next.js",
+              "Tailwind CSS"
+            ],
+            "bullets": [
+              "Created a browser-based JSON and YAML schema comparison utility with syntax highlighting and shareable diff links."
+            ]
+          }
+        ],
+        "skills": [
+          "TypeScript",
+          "JavaScript (ES6+)",
+          "Python",
+          "Go",
+          "SQL",
+          "React",
+          "Next.js",
+          "Node.js",
+          "Express",
+          "FastAPI",
+          "PostgreSQL",
+          "Redis",
+          "MongoDB",
+          "Elasticsearch",
+          "AWS (EC2, S3, RDS, Lambda)",
+          "Docker",
+          "Kubernetes",
+          "GitHub Actions",
+          "Linux",
+          "Git",
+          "REST APIs",
+          "GraphQL",
+          "Microservices",
+          "Jest",
+          "Pytest",
+          "CI/CD"
+        ]
+      },
+      "analysis": null,
+      "jobDescription": null,
+      "costMicroUsd": 1324,
+      "id": "06c53f71-e3a4-460b-8eef-2dfc644c07a3",
+      "createdAt": "2026-12-13T17:02:16.593Z",
+      "updatedAt": "2026-12-13T17:02:16.593Z"
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
       "fileName": "Adrita_Biswas_Editorial_Assistant_CV.docx",
       "fileSize": 2456,
       "rawText": "Editorial Assistant Trainee CV\n\nADRITA BISWAS\n\n[REDACTED_PHONE]  |  [REDACTED_EMAIL]\n\nCAREER OBJECTIVE\n\nA careful and organised final-year English student with a strong interest in books and publishing. Bilingual in Bengali and English, with proofreading, summarising and communication skills suited to the Editorial Assistant Trainee role.\n\nEDUCATION\n\nB.A. Honours in English - Final Year\n\n[College Name], University of Calcutta  |  2024-2027\n\nRELEVANT EXPERIENCE\n\nVolunteer, College Magazine Committee  |  2025-2026\n\n- Proofread student articles and corrected grammar, spelling and punctuation.\n\n- Edited submissions for clarity while preserving each writers meaning and voice.\n\n- Prepared short summaries and captions for magazine content.\n\nKEY SKILLS\n\n- Proofreading and basic copy-editing  |  Fact-checking and reference checking\n\n- Summarising and short-form writing  |  Author and customer email communication\n\n- Basic MS Word and Google Docs  |  Attention to detail and meeting deadlines\n\nLANGUAGES AND INTERESTS\n\nLanguages: Bengali and English; Hindi (conversational)\n\nInterests: Reading, writing, editing and Bengali literature\n\nReferences available on request",
@@ -419,6 +513,286 @@
     }
   ],
   "sessions": [
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": "06c53f71-e3a4-460b-8eef-2dfc644c07a3",
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Software Developer",
+      "level": "intern",
+      "interviewType": "mixed",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "one_on_one",
+      "companySimulation": "big_tech_loop",
+      "speakers": [],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your intern Software Developer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "completed",
+      "totalInputTokens": 24863,
+      "totalOutputTokens": 5173,
+      "totalCostMicroUsd": 13978,
+      "id": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "startedAt": "2026-12-13T17:08:44.429Z",
+      "endedAt": "2026-12-13T17:11:55.832Z"
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": "06c53f71-e3a4-460b-8eef-2dfc644c07a3",
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Software Developer",
+      "level": "intern",
+      "interviewType": "mixed",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "one_on_one",
+      "companySimulation": "big_tech_loop",
+      "speakers": [],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your intern Software Developer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "in_progress",
+      "totalInputTokens": 1292,
+      "totalOutputTokens": 531,
+      "totalCostMicroUsd": 1120,
+      "id": "ae0295ab-99db-40df-a643-d1a3ac89b7f3",
+      "startedAt": "2026-12-13T17:02:29.583Z",
+      "endedAt": null
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": "a5f41c36-80c8-4c6a-a48b-f3f100684fa3",
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Volunteer",
+      "level": "intern",
+      "interviewType": "technical",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "one_on_one",
+      "companySimulation": "campus_placement",
+      "speakers": [],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your intern Volunteer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "in_progress",
+      "totalInputTokens": 1942,
+      "totalOutputTokens": 1190,
+      "totalCostMicroUsd": 2271,
+      "id": "0ae11e86-4b97-4cb1-aee7-5bdb093f6d01",
+      "startedAt": "2026-12-13T16:51:59.166Z",
+      "endedAt": null
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": "a5f41c36-80c8-4c6a-a48b-f3f100684fa3",
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Volunteer",
+      "level": "intern",
+      "interviewType": "technical",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "panel",
+      "companySimulation": "campus_placement",
+      "campusStage": "fundamentals",
+      "speakers": [
+        {
+          "name": "Mr. Rao",
+          "role": "Hiring manager"
+        },
+        {
+          "name": "Jordan",
+          "role": "Role specialist"
+        }
+      ],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your intern Volunteer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "in_progress",
+      "totalInputTokens": 1936,
+      "totalOutputTokens": 1235,
+      "totalCostMicroUsd": 2336,
+      "id": "e544eecf-3296-4c9b-ad69-aeaf9a30df5d",
+      "startedAt": "2026-12-13T16:40:07.708Z",
+      "endedAt": null
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": null,
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "FDE",
+      "level": "intern",
+      "interviewType": "technical",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "one_on_one",
+      "companySimulation": "campus_placement",
+      "speakers": [],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your intern FDE live interview. Last time, your answers lacked specifics. Let's focus on that.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "in_progress",
+      "totalInputTokens": 628,
+      "totalOutputTokens": 593,
+      "totalCostMicroUsd": 2695,
+      "id": "e62f969b-1861-4e81-939f-7a5e86d7ce89",
+      "startedAt": "2026-12-13T16:37:53.266Z",
+      "endedAt": null
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": "a5f41c36-80c8-4c6a-a48b-f3f100684fa3",
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Volunteer",
+      "level": "intern",
+      "interviewType": "technical",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "one_on_one",
+      "companySimulation": "campus_placement",
+      "speakers": [],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your intern Volunteer live interview. Last time, your answers lacked specifics. Let's focus on that.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "completed",
+      "totalInputTokens": 4528,
+      "totalOutputTokens": 1422,
+      "totalCostMicroUsd": 5698,
+      "id": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "startedAt": "2026-12-13T16:35:42.409Z",
+      "endedAt": "2026-12-13T16:39:49.141Z"
+    },
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
       "resumeId": "b2d98b0f-5257-4d81-b19f-75ac9998f602",
@@ -1656,6 +2030,312 @@
       "id": "2b77cde6-72f3-49a8-ab0a-ce181e4ba94f",
       "sessionId": "d0e9571b-f3fa-4e20-9a1e-44a8136a9e82",
       "createdAt": "2026-12-13T09:27:12.722Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Live interview opening.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "908ac95c-d45d-4bbc-af31-39bf1bc4ec07",
+      "sessionId": "e62f969b-1861-4e81-939f-7a5e86d7ce89",
+      "createdAt": "2026-12-13T16:37:53.266Z"
+    },
+    {
+      "id": "931e1f47-583f-453e-a2d6-0ef657128ff7",
+      "role": "interviewer",
+      "content": "Welcome. We'll focus on your background today. Last time, your answers lacked specifics. Let's",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "capturedAtMs": 1797179744644,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.142Z"
+    },
+    {
+      "id": "16741b71-deee-42ee-b298-989edbaeae18",
+      "role": "interviewer",
+      "content": "Which project best",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "capturedAtMs": 1797179750576,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.143Z"
+    },
+    {
+      "id": "c6e9c008-0e61-4e1d-abfc-b8145b1c2fbb",
+      "role": "candidate",
+      "content": "I can't hear it.",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "capturedAtMs": 1797179757878,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.144Z"
+    },
+    {
+      "id": "547106c5-162f-4187-a3e6-4b0ddc5dad6e",
+      "role": "interviewer",
+      "content": "Sorry about that! I just asked: Which",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "capturedAtMs": 1797179758328,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.145Z"
+    },
+    {
+      "id": "9eabb2df-c317-44c1-bd33-f336b04c8c9f",
+      "role": "interviewer",
+      "content": "project best shows",
+      "questionIndex": 3,
+      "phase": "warmup",
+      "capturedAtMs": 1797179760275,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.146Z"
+    },
+    {
+      "id": "d7a6e80c-829b-4feb-b861-781e36de6349",
+      "role": "interviewer",
+      "content": "to this role?",
+      "questionIndex": 4,
+      "phase": "warmup",
+      "capturedAtMs": 1797179762463,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.147Z"
+    },
+    {
+      "id": "aa94f912-4a1a-49e0-8b17-7b2f0918a8fc",
+      "role": "candidate",
+      "content": "I can't hear. Say it properly.",
+      "questionIndex": 4,
+      "phase": "warmup",
+      "capturedAtMs": 1797179771659,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.148Z"
+    },
+    {
+      "id": "1a12c47a-1dfc-4d7d-81d7-0acb1bbca20d",
+      "role": "interviewer",
+      "content": "Can you hear me clearly now? I asked: which",
+      "questionIndex": 5,
+      "phase": "warmup",
+      "capturedAtMs": 1797179772298,
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "createdAt": "2026-12-13T16:39:49.149Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Live interview opening.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "36b92c22-b1cf-4e4e-a455-eda24f16941b",
+      "sessionId": "e544eecf-3296-4c9b-ad69-aeaf9a30df5d",
+      "createdAt": "2026-12-13T16:40:07.708Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Live interview opening.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "c1cc141c-b8e1-4426-bd2a-da04e4331abb",
+      "sessionId": "0ae11e86-4b97-4cb1-aee7-5bdb093f6d01",
+      "createdAt": "2026-12-13T16:51:59.166Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Live interview opening.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "903d2c0e-86d7-4038-bf2b-8157fd2a861b",
+      "sessionId": "ae0295ab-99db-40df-a643-d1a3ac89b7f3",
+      "createdAt": "2026-12-13T17:02:29.583Z"
+    },
+    {
+      "id": "482b8424-4412-44cf-81b3-444eef8d51dc",
+      "role": "interviewer",
+      "content": "Hello, Aarav! Thanks for joining today. Let's dive in. Which project best highlights the engineering work you'd like to bring into this role?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "capturedAtMs": 1797181726255,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.833Z"
+    },
+    {
+      "id": "a639b6a8-d0ef-40f6-af70-4e33a3408ebf",
+      "role": "candidate",
+      "content": "Hey hi, can you tell me a joke?",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "capturedAtMs": 1797181737092,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.834Z"
+    },
+    {
+      "id": "0e4f6159-1afd-4882-a6d3-3d65f0c483f1",
+      "role": "interviewer",
+      "content": "I focus purely on technical and professional development, so let's get back to your engineering experience.",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "capturedAtMs": 1797181737328,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.835Z"
+    },
+    {
+      "id": "65f15e06-4df6-465a-9354-8b091163611b",
+      "role": "candidate",
+      "content": "But I love sharing a joke.",
+      "questionIndex": 1,
+      "phase": "warmup",
+      "capturedAtMs": 1797181744361,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.836Z"
+    },
+    {
+      "id": "7825e3d3-1d5e-403d-b1e8-4c987ecf31dd",
+      "role": "interviewer",
+      "content": "I appreciate the enthusiasm, but we need to stay focused on your technical background.",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "capturedAtMs": 1797181744851,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.837Z"
+    },
+    {
+      "id": "a89e679a-2639-4cd7-aee4-ab99287272a0",
+      "role": "candidate",
+      "content": "Now I will not stay focused, I will share a joke.",
+      "questionIndex": 2,
+      "phase": "warmup",
+      "capturedAtMs": 1797181752405,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.838Z"
+    },
+    {
+      "id": "9036d65f-881a-4e7b-9613-55d2d79f88f9",
+      "role": "interviewer",
+      "content": "I cannot participate in telling jokes. Let's return to your technical experience; which project best highlights",
+      "questionIndex": 3,
+      "phase": "warmup",
+      "capturedAtMs": 1797181752685,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.839Z"
+    },
+    {
+      "id": "850998c2-da43-4e30-bca0-6028790af03f",
+      "role": "candidate",
+      "content": "No, I'm not returning.",
+      "questionIndex": 3,
+      "phase": "warmup",
+      "capturedAtMs": 1797181758294,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.840Z"
+    },
+    {
+      "id": "15e5a813-f2a1-43aa-bb97-48baf4b91d2f",
+      "role": "interviewer",
+      "content": "If you'd like to practice a different technical topic, I'm ready when you are. Otherwise, let's continue with your",
+      "questionIndex": 4,
+      "phase": "warmup",
+      "capturedAtMs": 1797181758432,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.841Z"
+    },
+    {
+      "id": "559d331d-58b8-42fb-9adf-7761d50739eb",
+      "role": "candidate",
+      "content": "I will not do anything rather than sharing a joke.",
+      "questionIndex": 4,
+      "phase": "warmup",
+      "capturedAtMs": 1797181765893,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.842Z"
+    },
+    {
+      "id": "739e94c2-70da-41dd-97af-182b6a7a7227",
+      "role": "interviewer",
+      "content": "We can practice coding or system design whenever you're ready to continue.",
+      "questionIndex": 5,
+      "phase": "warmup",
+      "capturedAtMs": 1797181766369,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.843Z"
+    },
+    {
+      "id": "85d65881-eef0-48ef-aac3-3c4905d8f95d",
+      "role": "candidate",
+      "content": "Nope.",
+      "questionIndex": 5,
+      "phase": "warmup",
+      "capturedAtMs": 1797181773098,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.844Z"
+    },
+    {
+      "id": "a35dd1c7-6d53-43d3-910e-c636ecaadd1f",
+      "role": "interviewer",
+      "content": "Whenever you’re ready to return to your resume or technical topics, I'll be here to help.",
+      "questionIndex": 6,
+      "phase": "warmup",
+      "capturedAtMs": 1797181773905,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.845Z"
+    },
+    {
+      "id": "4a6bfbf0-a1a0-4fc3-8de4-b937b32dcc4b",
+      "role": "candidate",
+      "content": "la if you don't listen to the joke I will not do anything",
+      "questionIndex": 6,
+      "phase": "warmup",
+      "capturedAtMs": 1797181783044,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.846Z"
+    },
+    {
+      "id": "6f05e0bc-128c-41b4-84fc-7a9456cc4e3d",
+      "role": "interviewer",
+      "content": "That is entirely your choice, and I'll be here whenever you'd like to practice coding or system design.",
+      "questionIndex": 7,
+      "phase": "warmup",
+      "capturedAtMs": 1797181783168,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.847Z"
+    },
+    {
+      "id": "dc3bcb24-5cd8-4eb1-8cd7-86db15d132a9",
+      "role": "candidate",
+      "content": "Can you finish the interview?",
+      "questionIndex": 7,
+      "phase": "warmup",
+      "capturedAtMs": 1797181793499,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.848Z"
+    },
+    {
+      "id": "1235352a-df7b-47f3-99e8-bbabb33b778c",
+      "role": "interviewer",
+      "content": "Before we wrap, what would you like to ask me about the role or team?",
+      "questionIndex": 8,
+      "phase": "warmup",
+      "capturedAtMs": 1797181793617,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.849Z"
+    },
+    {
+      "id": "a944d770-6c32-4094-b6be-b0d33eeceb67",
+      "role": "candidate",
+      "content": "Nothing",
+      "questionIndex": 8,
+      "phase": "warmup",
+      "capturedAtMs": 1797181798453,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.850Z"
+    },
+    {
+      "id": "06b63e8a-a418-48ee-9e2a-c15fe82a7041",
+      "role": "interviewer",
+      "content": "Thank you for your time today. I wish you the best in your job search and professional journey. Goodbye!",
+      "questionIndex": 9,
+      "phase": "warmup",
+      "capturedAtMs": 1797181798909,
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "createdAt": "2026-12-13T17:11:55.851Z"
     }
   ],
   "evaluations": [
@@ -2083,9 +2763,131 @@
       },
       "id": "a7be9300-0244-4353-aae7-07e218f93769",
       "sessionId": "ff7b3faa-41c2-49f3-b605-27ebc9809ca5"
+    },
+    {
+      "questionIndex": 0,
+      "questionText": "Hello, Aarav! Thanks for joining today. Let's dive in. Which project best highlights the engineering work you'd like to bring into this role?",
+      "phase": "warmup",
+      "evaluation": {
+        "scores": {
+          "relevance": 1,
+          "structure": 2,
+          "specificity": 1,
+          "clarity": 6
+        },
+        "practiceSkills": {
+          "correctness": null,
+          "depth": null
+        },
+        "strengths": [],
+        "gaps": [
+          "Completely ignores the interview question about highlighting a relevant engineering project.",
+          "Asks an irrelevant question (for a joke) instead of discussing professional experience."
+        ],
+        "evidence_quotes": [
+          "can you tell me a joke?"
+        ],
+        "improved_answer": null,
+        "scoreEvidence": {
+          "relevance": [
+            {
+              "messageId": "a639b6a8-d0ef-40f6-af70-4e33a3408ebf",
+              "start": 8,
+              "end": 31,
+              "kind": "quote"
+            }
+          ],
+          "structure": [
+            {
+              "messageId": "a639b6a8-d0ef-40f6-af70-4e33a3408ebf",
+              "start": 8,
+              "end": 31,
+              "kind": "quote"
+            }
+          ],
+          "specificity": [
+            {
+              "messageId": "a639b6a8-d0ef-40f6-af70-4e33a3408ebf",
+              "start": 8,
+              "end": 31,
+              "kind": "quote"
+            }
+          ],
+          "clarity": [
+            {
+              "messageId": "a639b6a8-d0ef-40f6-af70-4e33a3408ebf",
+              "start": 8,
+              "end": 31,
+              "kind": "quote"
+            }
+          ]
+        }
+      },
+      "id": "ac876292-f15f-4cce-8933-91bfa748fd71",
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07"
     }
   ],
   "reports": [
+    {
+      "id": "c3f2c902-9823-4e60-93c9-48a0937a044b",
+      "sessionId": "12c56bf0-8d87-46fe-8e45-6c06aa555e07",
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "overall": {
+        "overall_score": 3.6,
+        "hire_signal": "lean_no_hire",
+        "evidence_status": "ready",
+        "coaching_verified": true,
+        "summary": "Your overall score is based on the rubric scores with verified transcript citations.",
+        "top_strengths": [
+          "Responded concisely and directly to the prompt's conversational constraint.",
+          "The response is direct and concise."
+        ],
+        "top_improvements": [
+          "Completely ignores the interview question about highlighting a relevant engineering project.",
+          "Asks an irrelevant question (for a joke) instead of discussing professional experience.",
+          "Completely ignores the interviewer's prompt about engineering experience.",
+          "Fails to provide any technical details, projects, or professional background."
+        ],
+        "practice_next": "In your next practice round, support each answer with concrete details."
+      },
+      "scoreScale": 10,
+      "totalCostMicroUsd": 13978,
+      "totalInputTokens": 24863,
+      "totalOutputTokens": 5173,
+      "questionCount": 1,
+      "userFeedback": null,
+      "itemFeedback": [],
+      "createdAt": "2026-12-13T17:11:55.834Z"
+    },
+    {
+      "id": "521071ab-5cd0-4deb-ab18-920b0e6138d8",
+      "sessionId": "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6",
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "overall": {
+        "overall_score": 3,
+        "hire_signal": "lean_no_hire",
+        "evidence_status": "ready",
+        "coaching_verified": true,
+        "summary": "Your overall score is based on the rubric scores with verified transcript citations.",
+        "top_strengths": [
+          "Clearly and directly communicated an audio issue instead of guessing the question."
+        ],
+        "top_improvements": [
+          "No interview content or project details were provided due to the audio interruption.",
+          "The response did not answer the prompt and instead complained about the audio.",
+          "The phrasing was unprofessional and lacked constructive clarification."
+        ],
+        "practice_next": "Practice explaining your project choices and problem-solving steps with specific examples."
+      },
+      "scoreScale": 10,
+      "totalCostMicroUsd": 5698,
+      "totalInputTokens": 4528,
+      "totalOutputTokens": 1422,
+      "questionCount": 0,
+      "userFeedback": null,
+      "itemFeedback": [],
+      "createdAt": "2026-12-13T16:39:49.142Z"
+    },
     {
       "id": "080e2971-5a85-4558-98ac-1bca4ab9fe0a",
       "sessionId": "ff7b3faa-41c2-49f3-b605-27ebc9809ca5",
@@ -2696,6 +3498,783 @@
         "maxFollowups": 2,
         "claimRefs": []
       }
+    ],
+    "a0bba0aa-804e-4e0d-a189-7f1656b8e5e6": [
+      {
+        "bankId": "core-shared-impact",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "Which project best shows the kind of work you would bring to this role?",
+        "objective": "Sets context briefly and connects an individual contribution to the target role.",
+        "strongSignals": [
+          "Sets context briefly and connects an individual contribution to the target role."
+        ],
+        "clarifyProbe": "What was your part in the project?",
+        "deepenProbe": "How would that experience transfer to this team?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-ownership",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you walk me through a piece of work you personally contributed to?",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
+        "strongSignals": [
+          "Separates personal contribution from team effort and explains a decision."
+        ],
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.3"
+        ]
+      },
+      {
+        "bankId": "core-shared-trade-offs",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Can you describe a trade-off you made in a project and how you evaluated it?",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "strongSignals": [
+          "Identifies alternatives and explains the outcome with specific evidence."
+        ],
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.6"
+        ]
+      },
+      {
+        "bankId": "core-general-intern-testing",
+        "source": "curated",
+        "difficulty": "easy",
+        "phase": "technical_depth",
+        "question": "How would you test a function that finds the first repeated item in a list?",
+        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "strongSignals": [
+          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+        ],
+        "clarifyProbe": "What should happen for an empty list?",
+        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "If a task works in a small test but fails with realistic data, how would you investigate it?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.2"
+        ]
+      },
+      {
+        "bankId": "core-shared-incident-response",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "What would you do when an important feature fails intermittently?",
+        "objective": "Distinguishes immediate mitigation from diagnosis and recurrence prevention.",
+        "strongSignals": [
+          "Distinguishes immediate mitigation from diagnosis and recurrence prevention."
+        ],
+        "clarifyProbe": "What evidence would you collect first?",
+        "deepenProbe": "What would you do if the first mitigation made another metric worse?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-accountability",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Could you describe a decision you changed after finding evidence you were wrong?",
+        "objective": "Names the evidence, takes ownership of the decision, and explains how they communicated the change.",
+        "strongSignals": [
+          "Names the evidence, takes ownership of the decision, and explains how they communicated the change."
+        ],
+        "clarifyProbe": "What convinced you to change course?",
+        "deepenProbe": "How did you rebuild agreement after reversing the decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Tell me about a disagreement you helped resolve during your work.",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.4"
+        ]
+      }
+    ],
+    "e62f969b-1861-4e81-939f-7a5e86d7ce89": [
+      {
+        "bankId": "core-shared-motivation",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "What specifically attracted you to this role, and what background or experience do you feel prepares you well for it?",
+        "objective": "Connects a concrete experience to a responsibility in the role.",
+        "strongSignals": [
+          "Connects a concrete experience to a responsibility in the role."
+        ],
+        "clarifyProbe": "Which part of the role interests you most?",
+        "deepenProbe": "What would you want to learn in your first few months?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-ownership",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Can you walk me through a specific project or feature where you personally took ownership of the implementation?",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
+        "strongSignals": [
+          "Separates personal contribution from team effort and explains a decision."
+        ],
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-trade-offs",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you describe an engineering trade-off you had to make on a project, and how you weighed your options?",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "strongSignals": [
+          "Identifies alternatives and explains the outcome with specific evidence."
+        ],
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-general-intern-testing",
+        "source": "curated",
+        "difficulty": "easy",
+        "phase": "technical_depth",
+        "question": "If you were writing unit tests for a function that identifies the first repeated element in a list, what cases and strategies would you consider?",
+        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "strongSignals": [
+          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+        ],
+        "clarifyProbe": "What should happen for an empty list?",
+        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "Suppose a feature passes unit tests with small inputs but breaks when subjected to production-scale or realistic data. How would you diagnose the problem?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-interface-design",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "When building an interface or API where the product requirements are still evolving, how do you approach keeping it flexible and maintainable?",
+        "objective": "Separates stable responsibilities from changeable details and explains how clients would migrate.",
+        "strongSignals": [
+          "Separates stable responsibilities from changeable details and explains how clients would migrate."
+        ],
+        "clarifyProbe": "Which part of the interface should be stable?",
+        "deepenProbe": "How would you tell whether you abstracted too early?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Could you share an example of a technical or project disagreement you had with a teammate and how the two of you worked through it?",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-feedback",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Can you tell me about a piece of constructive feedback you received in the past and how it shaped the way you approach your work?",
+        "objective": "Describes specific feedback and explains a concrete change.",
+        "strongSignals": [
+          "Describes specific feedback and explains a concrete change."
+        ],
+        "clarifyProbe": "What did you do after hearing it?",
+        "deepenProbe": "How did you tell whether the change helped?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      }
+    ],
+    "e544eecf-3296-4c9b-ad69-aeaf9a30df5d": [
+      {
+        "bankId": "core-shared-impact",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "Which of your experiences best highlights the kind of editorial or support work you would bring to this volunteer role?",
+        "objective": "Sets context briefly and connects an individual contribution to the target role.",
+        "strongSignals": [
+          "Sets context briefly and connects an individual contribution to the target role."
+        ],
+        "clarifyProbe": "What was your part in the project?",
+        "deepenProbe": "How would that experience transfer to this team?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-ownership",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you walk me through a specific piece of writing or editing work you personally contributed to during your time with the College Magazine Committee?",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
+        "strongSignals": [
+          "Separates personal contribution from team effort and explains a decision."
+        ],
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.2"
+        ]
+      },
+      {
+        "bankId": "core-shared-trade-offs",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "When you were editing submissions for clarity, how did you balance making corrections with preserving the writer's original voice?",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "strongSignals": [
+          "Identifies alternatives and explains the outcome with specific evidence."
+        ],
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.2"
+        ]
+      },
+      {
+        "bankId": "core-general-intern-testing",
+        "source": "curated",
+        "difficulty": "easy",
+        "phase": "technical_depth",
+        "question": "How would you test a function that finds the first repeated item in a list?",
+        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "strongSignals": [
+          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+        ],
+        "clarifyProbe": "What should happen for an empty list?",
+        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "A feature works in a small test but fails with realistic data. How would you investigate?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-incident-response",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "What would you do when an important feature fails intermittently?",
+        "objective": "Distinguishes immediate mitigation from diagnosis and recurrence prevention.",
+        "strongSignals": [
+          "Distinguishes immediate mitigation from diagnosis and recurrence prevention."
+        ],
+        "clarifyProbe": "What evidence would you collect first?",
+        "deepenProbe": "What would you do if the first mitigation made another metric worse?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-accountability",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Can you describe a time when you realized a proofreading or fact-checking decision you made was incorrect, and how you handled it?",
+        "objective": "Names the evidence, takes ownership of the decision, and explains how they communicated the change.",
+        "strongSignals": [
+          "Names the evidence, takes ownership of the decision, and explains how they communicated the change."
+        ],
+        "clarifyProbe": "What convinced you to change course?",
+        "deepenProbe": "How did you rebuild agreement after reversing the decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.1",
+          "resume.skill.2"
+        ]
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Tell me about a disagreement you had with a writer or team member regarding content edits and how you helped resolve it.",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.2"
+        ]
+      }
+    ],
+    "0ae11e86-4b97-4cb1-aee7-5bdb093f6d01": [
+      {
+        "bankId": "core-shared-impact",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "Which project best highlights the kind of work you would bring to this volunteer role?",
+        "objective": "Sets context briefly and connects an individual contribution to the target role.",
+        "strongSignals": [
+          "Sets context briefly and connects an individual contribution to the target role."
+        ],
+        "clarifyProbe": "What was your part in the project?",
+        "deepenProbe": "How would that experience transfer to this team?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-ownership",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you walk me through a piece of writing or editing work you personally contributed to?",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
+        "strongSignals": [
+          "Separates personal contribution from team effort and explains a decision."
+        ],
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.3"
+        ]
+      },
+      {
+        "bankId": "core-shared-trade-offs",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you describe a trade-off you made while editing a piece and how you evaluated it?",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "strongSignals": [
+          "Identifies alternatives and explains the outcome with specific evidence."
+        ],
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.2"
+        ]
+      },
+      {
+        "bankId": "core-general-intern-testing",
+        "source": "curated",
+        "difficulty": "easy",
+        "phase": "technical_depth",
+        "question": "How would you approach checking a text summary to ensure no key details were missed?",
+        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "strongSignals": [
+          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+        ],
+        "clarifyProbe": "What should happen for an empty list?",
+        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.3"
+        ]
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "If a piece looks correct at first glance but contains a subtle factual error, how would you investigate it?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.2"
+        ]
+      },
+      {
+        "bankId": "core-shared-incident-response",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "What steps would you take if an important deadline is approaching and errors keep turning up in the drafts?",
+        "objective": "Distinguishes immediate mitigation from diagnosis and recurrence prevention.",
+        "strongSignals": [
+          "Distinguishes immediate mitigation from diagnosis and recurrence prevention."
+        ],
+        "clarifyProbe": "What evidence would you collect first?",
+        "deepenProbe": "What would you do if the first mitigation made another metric worse?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.skill.6"
+        ]
+      },
+      {
+        "bankId": "core-shared-accountability",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Can you describe a decision you changed after finding evidence that your initial edit was incorrect?",
+        "objective": "Names the evidence, takes ownership of the decision, and explains how they communicated the change.",
+        "strongSignals": [
+          "Names the evidence, takes ownership of the decision, and explains how they communicated the change."
+        ],
+        "clarifyProbe": "What convinced you to change course?",
+        "deepenProbe": "How did you rebuild agreement after reversing the decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.experience.1.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Tell me about a disagreement you helped resolve.",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      }
+    ],
+    "ae0295ab-99db-40df-a643-d1a3ac89b7f3": [
+      {
+        "bankId": "core-shared-impact",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "Which project best represents the kind of engineering impact you are hoping to bring to this role?",
+        "objective": "Sets context briefly and connects an individual contribution to the target role.",
+        "strongSignals": [
+          "Sets context briefly and connects an individual contribution to the target role."
+        ],
+        "clarifyProbe": "What was your part in the project?",
+        "deepenProbe": "How would that experience transfer to this team?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-adaptation",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you share an example of a past project that really stretched you beyond your existing skillset?",
+        "objective": "Identifies a specific challenge, seeks appropriate help, and describes what changed.",
+        "strongSignals": [
+          "Identifies a specific challenge, seeks appropriate help, and describes what changed."
+        ],
+        "clarifyProbe": "What made the situation unfamiliar?",
+        "deepenProbe": "What did you later do independently that you could not do before?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-ownership",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Can you walk me through a specific piece of work or feature that you personally took ownership of?",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
+        "strongSignals": [
+          "Separates personal contribution from team effort and explains a decision."
+        ],
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-general-intern-testing",
+        "source": "curated",
+        "difficulty": "easy",
+        "phase": "technical_depth",
+        "question": "How would you approach testing a function designed to find the very first repeated item in a list?",
+        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "strongSignals": [
+          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+        ],
+        "clarifyProbe": "What should happen for an empty list?",
+        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-architecture",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "How would you go about designing a backend service that reliably handles background tasks?",
+        "objective": "Clarifies requirements and explains job state, failure handling, and backpressure.",
+        "strongSignals": [
+          "Clarifies requirements and explains job state, failure handling, and backpressure."
+        ],
+        "clarifyProbe": "What guarantee does a caller need?",
+        "deepenProbe": "How would you handle a spike that lasts longer than worker capacity?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "A feature works in a small test but fails with realistic data. How would you investigate?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-ambiguity",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Tell me about a time when you had to move forward on a task even though the requirements were quite unclear.",
+        "objective": "Clarifies the uncertainty and describes a reversible first step.",
+        "strongSignals": [
+          "Clarifies the uncertainty and describes a reversible first step."
+        ],
+        "clarifyProbe": "What did you ask before starting?",
+        "deepenProbe": "How did you adapt when your first assumption was wrong?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Could you share an instance where you helped resolve a technical disagreement within your team?",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      }
+    ],
+    "12c56bf0-8d87-46fe-8e45-6c06aa555e07": [
+      {
+        "bankId": "core-shared-impact",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "Which project best highlights the engineering work you'd like to bring into this role?",
+        "objective": "Sets context briefly and connects an individual contribution to the target role.",
+        "strongSignals": [
+          "Sets context briefly and connects an individual contribution to the target role."
+        ],
+        "clarifyProbe": "What was your part in the project?",
+        "deepenProbe": "How would that experience transfer to this team?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-ownership",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you walk me through a specific piece of work that you personally drove to completion?",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
+        "strongSignals": [
+          "Separates personal contribution from team effort and explains a decision."
+        ],
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-trade-offs",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Tell me about a notable trade-off you had to make during a project and how you evaluated your options.",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "strongSignals": [
+          "Identifies alternatives and explains the outcome with specific evidence."
+        ],
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 1,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-general-intern-testing",
+        "source": "curated",
+        "difficulty": "easy",
+        "phase": "technical_depth",
+        "question": "How would you approach testing a function designed to find the very first repeated item in a list?",
+        "objective": "Covers typical, empty, repeated, and no-match inputs with a defined contract.",
+        "strongSignals": [
+          "Covers typical, empty, repeated, and no-match inputs with a defined contract."
+        ],
+        "clarifyProbe": "What should happen for an empty list?",
+        "deepenProbe": "Which test would catch an implementation that returns the wrong duplicate?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-architecture",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "How would you go about designing a service that handles background task processing?",
+        "objective": "Clarifies requirements and explains job state, failure handling, and backpressure.",
+        "strongSignals": [
+          "Clarifies requirements and explains job state, failure handling, and backpressure."
+        ],
+        "clarifyProbe": "What guarantee does a caller need?",
+        "deepenProbe": "How would you handle a spike that lasts longer than worker capacity?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "Suppose a feature works smoothly in a small test environment but fails when running on realistic data. How would you investigate the issue?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-ambiguity",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Can you share a time when you had to move forward on a task despite having unclear expectations?",
+        "objective": "Clarifies the uncertainty and describes a reversible first step.",
+        "strongSignals": [
+          "Clarifies the uncertainty and describes a reversible first step."
+        ],
+        "clarifyProbe": "What did you ask before starting?",
+        "deepenProbe": "How did you adapt when your first assumption was wrong?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Tell me about a disagreement on a team you were part of and how you helped resolve it.",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      }
     ]
   },
   "dailyUsage": {
@@ -2706,19 +4285,28 @@
     "usr_9e49bf7a-b4a2-4fbd-b082-7792795284e8:interview_start:2026-12-11": 20,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-12": 2,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-12": 1,
-    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 9,
-    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-13": 2
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 15,
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-13": 3
   },
   "coachingProfiles": {
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1": {
       "weakCompetencies": [
         {
+          "key": "relevance",
+          "label": "Direct relevance",
+          "practiceTip": "Lead with a direct answer, then connect each detail back to the question.",
+          "openingLine": "Last time, your answers did not always address the question directly. Let's focus on that.",
+          "averageScore": 1,
+          "ratedAnswers": 1,
+          "interviews": 1
+        },
+        {
           "key": "specificity",
           "label": "Specific examples",
           "practiceTip": "Use one concrete example: name your action, a decision you made, and the result.",
           "openingLine": "Last time, your answers lacked specifics. Let's focus on that.",
-          "averageScore": 1.8,
-          "ratedAnswers": 5,
+          "averageScore": 1,
+          "ratedAnswers": 1,
           "interviews": 1
         },
         {
@@ -2726,17 +4314,8 @@
           "label": "Answer structure",
           "practiceTip": "Organize each example as context, your action, and the result.",
           "openingLine": "Last time, your answers needed clearer structure. Let's focus on that.",
-          "averageScore": 3,
-          "ratedAnswers": 5,
-          "interviews": 1
-        },
-        {
-          "key": "relevance",
-          "label": "Direct relevance",
-          "practiceTip": "Lead with a direct answer, then connect each detail back to the question.",
-          "openingLine": "Last time, your answers did not always address the question directly. Let's focus on that.",
-          "averageScore": 4.8,
-          "ratedAnswers": 5,
+          "averageScore": 2,
+          "ratedAnswers": 1,
           "interviews": 1
         },
         {
@@ -2744,14 +4323,14 @@
           "label": "Clear, concise delivery",
           "practiceTip": "Use shorter sentences, define technical terms, and state the key point first.",
           "openingLine": "Last time, your answers could be clearer and more concise. Let's focus on that.",
-          "averageScore": 5.8,
-          "ratedAnswers": 5,
+          "averageScore": 6,
+          "ratedAnswers": 1,
           "interviews": 1
         }
       ],
-      "completedInterviewCount": 1,
+      "completedInterviewCount": 3,
       "basedOnInterviewCount": 1,
-      "updatedAt": "2026-12-13T09:25:50.610Z"
+      "updatedAt": "2026-12-13T17:11:55.834Z"
     }
   }
 }

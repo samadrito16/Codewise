@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Clock, LogIn, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -8,6 +9,7 @@ export default function ExpiredSessionModal() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     // Only open if sessionExpired is true and the user is NOT actively authenticated
@@ -17,8 +19,6 @@ export default function ExpiredSessionModal() {
       setIsOpen(false);
     }
   }, [sessionExpired, status, user]);
-
-  if (!isOpen) return null;
 
   function handleReLogin() {
     setIsOpen(false);
@@ -35,18 +35,29 @@ export default function ExpiredSessionModal() {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="session-expired-title"
-    >
-      <div
-        className="apple-glass-sheet relative w-full max-w-md rounded-2xl border p-6 text-center"
-        style={{
-          borderColor: 'var(--ca-border)',
-        }}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="expired-session-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="session-expired-title"
+        >
+          <motion.div
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+            transition={{ duration: reduceMotion ? 0.16 : 0.2, ease: [0.32, 0.72, 0, 1] }}
+            className="apple-glass-sheet relative w-full max-w-md rounded-2xl border p-6 text-center"
+            style={{
+              borderColor: 'var(--ca-border)',
+            }}
+          >
         <button
           type="button"
           onClick={handleDismiss}
@@ -87,7 +98,9 @@ export default function ExpiredSessionModal() {
             Continue as Guest
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

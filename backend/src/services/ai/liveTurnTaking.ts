@@ -6,7 +6,7 @@ export function exceedsLongAnswerThreshold(durationMs: number): boolean {
 }
 
 const SAMPLE_RATE = 16_000;
-const PRE_ROLL_MS = 160;
+const PRE_ROLL_MS = 480;
 
 /** A bounded energy detector for echo-cancelled PCM, with a rolling noise floor. */
 export class InterviewTurnDetector {
@@ -39,7 +39,7 @@ export class InterviewTurnDetector {
       }
       if (!voiced) this.noise = this.noise * 0.97 + Math.min(rms, 0.018) * 0.03;
       this.voicedMs = voiced ? this.voicedMs + duration : 0;
-      if (this.voicedMs < (interviewerSpeaking ? 120 : 80)) return null;
+      if (this.voicedMs < (interviewerSpeaking ? 300 : 80)) return null;
       this.active = true;
       const audio = this.preRoll.map(frame => frame.data);
       this.preRoll = [];
@@ -53,7 +53,7 @@ export class InterviewTurnDetector {
       this.silenceMs += duration;
     }
     // Keep endpoint delay short. Explicit thinking cues hold the floor for three seconds.
-    const wait = this.thinking ? 3_000 : this.voicedMs < 650 ? 300 : 350;
+    const wait = this.thinking ? 3_000 : this.voicedMs < 650 ? 500 : 750;
     if (this.silenceMs < wait) return { audio: [data] };
     const endSilenceMs = Math.round(this.silenceMs);
     this.flush();

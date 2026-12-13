@@ -69,15 +69,17 @@ export function panelSentences(transcript: string, speakers: InterviewSpeaker[],
     const complete = index < segments.length - 1 || finished;
     const result: PanelSpeechSegment[] = [];
     const boundaries = /[.!?।。！？](?:["”’)]*)\s+|[!?।。！？](?:["”’)]*)$/gu;
+    const endsInTitle = /\b(?:mr|mrs|ms|dr|prof|sr|jr|st|e\.g|i\.e)\.$/iu;
     let start = 0;
     for (const boundary of segment.text.matchAll(boundaries)) {
       const end = (boundary.index ?? 0) + boundary[0].length;
       const sentence = segment.text.slice(start, end).trim();
+      if (endsInTitle.test(sentence)) continue;
       if (sentence) result.push({ speaker: segment.speaker, text: sentence });
       start = end;
     }
     const tail = segment.text.slice(start).trim();
-    if (tail && (complete || /[.!?।。！？]["”’)]*$/.test(tail))) result.push({ speaker: segment.speaker, text: tail });
+    if (tail && (complete || !endsInTitle.test(tail) && /[.!?।。！？]["”’)]*$/.test(tail))) result.push({ speaker: segment.speaker, text: tail });
     return result;
   });
 }
