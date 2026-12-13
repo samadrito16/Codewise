@@ -20,6 +20,7 @@
     "test:ai:interview-eval": "tsx --test tests/ai/interviewEvaluation.test.ts tests/ai/interviewFeedback.test.ts tests/ai/interviewScoringScale.test.ts tests/ai/humanInterviewer.test.ts tests/ai/interviewEvaluationEvidence.test.ts tests/ai/launchStorage.test.ts",
     "eval:ai:interview-live": "tsx tests/ai/runInterviewEvaluation.ts",
     "triage:ai:interview-feedback": "tsx scripts/summarizeInterviewFeedback.ts",
+    "eval:editor": "tsx scripts/evalEditorAi.ts",
     "eval:ai:editor-live": "tsx tests/ai/runEditorEvaluation.ts",
     "test:ai:editor-eval": "tsx --test tests/ai/editorEvaluation.test.ts",
     "test:ai:typecheck": "tsc --project tests/ai/tsconfig.json",

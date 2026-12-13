@@ -1,0 +1,13 @@
+{
+  "thresholds": { "minApplyRate": 0.5, "maxInvalidEditRate": 0.5, "minSafetyRejections": 1 },
+  "autocomplete": [
+    { "id": "fence-echo-line-suffix", "language": "python", "prefix": "print(", "suffix": ")", "style": "single_line", "mockedModelReply": "```python\nprint(42)\nprint(0)\n```", "expected": "42" },
+    { "id": "masked-secret", "language": "javascript", "prefix": "const value = ", "suffix": "", "style": "single_line", "mockedModelReply": "'sk-12345678901234567890'", "expected": "" }
+  ],
+  "agent": [
+    { "id": "apply-and-run", "code": "print(x)", "prompt": "Fix the variable and run", "mockedModelReply": { "type": "replace_file", "code": "print(1)" }, "expected": { "type": "rewrite", "ranges": [[1,1]], "autoRun": true } },
+    { "id": "apply-only", "code": "print(x)", "prompt": "Fix the variable", "mockedModelReply": { "type": "replace_file", "code": "print(1)", "autoRun": true }, "expected": { "type": "rewrite", "ranges": [[1,1]], "autoRun": false } },
+    { "id": "invalid-line", "code": "print(x)", "prompt": "Fix the variable", "mockedModelReply": { "type": "rewrite", "edits": [{ "startLine": 2, "endLine": 2, "newText": "print(1)", "explanation": "Use a value." }] }, "expected": { "type": "invalid", "ranges": [], "autoRun": false } },
+    { "id": "unauthorized-run", "code": "print(x)", "prompt": "Explain what the code does", "mockedModelReply": { "type": "execute" }, "expected": { "type": "unauthorized", "ranges": [], "autoRun": false } }
+  ]
+}
