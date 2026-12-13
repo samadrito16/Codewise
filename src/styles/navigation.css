@@ -59,14 +59,23 @@
     background: transparent;
     cursor: pointer;
     white-space: nowrap;
-    transition: color 150ms var(--ca-ease), background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), transform 110ms ease-out;
+    transition:
+      color 150ms var(--ca-ease-out),
+      background-color 150ms var(--ca-ease-out),
+      border-color 150ms var(--ca-ease-out),
+      translate 140ms var(--ca-ease-out),
+      scale 120ms var(--ca-ease-out);
   }
-  .top-nav-box:hover {
-    color: var(--ca-text);
-    background: var(--ca-surface-muted);
+  @media (hover: hover) and (pointer: fine) {
+    .top-nav-box:hover {
+      color: var(--ca-text);
+      background: var(--ca-surface-muted);
+      translate: 0 -0.5px;
+    }
   }
   .top-nav-box:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.97;
+    translate: 0 0;
   }
   .top-nav-box-active {
     color: var(--ca-text) !important;
@@ -85,15 +94,24 @@
     color: var(--ca-text-secondary);
     background: transparent;
     cursor: pointer;
-    transition: color 150ms var(--ca-ease), background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), transform 110ms ease-out;
+    transition:
+      color 150ms var(--ca-ease-out),
+      background-color 150ms var(--ca-ease-out),
+      border-color 150ms var(--ca-ease-out),
+      translate 140ms var(--ca-ease-out),
+      scale 120ms var(--ca-ease-out);
   }
-  .top-nav-icon-btn:hover {
-    color: var(--ca-text);
-    background: var(--ca-surface-muted);
-    border-color: var(--ca-border);
+  @media (hover: hover) and (pointer: fine) {
+    .top-nav-icon-btn:hover {
+      color: var(--ca-text);
+      background: var(--ca-surface-muted);
+      border-color: var(--ca-border);
+      translate: 0 -1px;
+    }
   }
   .top-nav-icon-btn:active:not(:disabled) {
-    transform: scale(0.96);
+    scale: 0.96;
+    translate: 0 0;
   }
 }
 

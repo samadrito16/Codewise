@@ -7,6 +7,16 @@
   100% { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes ca-transcript-word-in {
+  0% { opacity: 0.15; transform: translateY(2px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.ca-transcript-word {
+  display: inline;
+  animation: ca-transcript-word-in 140ms var(--ca-ease-out) both;
+}
+
 @layer base {
   *, ::after, ::before, ::backdrop, ::file-selector-button {
     border-color: var(--ca-border);
@@ -44,6 +54,17 @@
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
+    transition:
+      scale 130ms var(--ca-ease-out),
+      translate 150ms var(--ca-ease-out),
+      background-color 150ms var(--ca-ease-out),
+      border-color 150ms var(--ca-ease-out),
+      color 150ms var(--ca-ease-out),
+      opacity 150ms var(--ca-ease-out),
+      box-shadow 160ms var(--ca-ease-out);
+  }
+  button:not(:disabled):active, [role="button"]:not(:disabled):active {
+    scale: 0.97;
   }
 }
 
@@ -77,14 +98,26 @@ html.lenis, html.lenis body { height: auto; }
     background: var(--ca-surface);
     border-color: var(--ca-border);
     color: var(--ca-text-secondary);
-    transition: color 150ms var(--ca-ease), background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), transform 110ms ease-out;
+    transition:
+      color 150ms var(--ca-ease-out),
+      background-color 150ms var(--ca-ease-out),
+      border-color 150ms var(--ca-ease-out),
+      box-shadow 160ms var(--ca-ease-out),
+      translate 150ms var(--ca-ease-out),
+      scale 130ms var(--ca-ease-out);
   }
-  .icon-button:hover {
-    color: var(--ca-text);
-    background: var(--ca-surface-muted);
+  @media (hover: hover) and (pointer: fine) {
+    .icon-button:hover:not(:disabled) {
+      color: var(--ca-text);
+      background: var(--ca-surface-muted);
+      border-color: var(--ca-border-strong);
+      translate: 0 -1px;
+      box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.14);
+    }
   }
   .icon-button:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.95;
+    translate: 0 0;
   }
   .panel-card {
     @apply rounded-2xl border;
@@ -112,17 +145,50 @@ html.lenis, html.lenis body { height: auto; }
     color: var(--ca-text-secondary);
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium;
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium;
     background: var(--ca-accent-solid);
     color: var(--ca-accent-text);
     border: 1px solid transparent;
-    transition: opacity 150ms var(--ca-ease), transform 110ms ease-out;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 1px 2px rgba(0, 0, 0, 0.08);
+    transition:
+      opacity 150ms var(--ca-ease-out),
+      box-shadow 180ms var(--ca-ease-out),
+      translate 150ms var(--ca-ease-out),
+      scale 130ms var(--ca-ease-out);
   }
-  .btn-primary:hover:not(:disabled) {
-    opacity: 0.9;
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.22) 50%,
+      transparent 80%
+    );
+    transform: translateX(-120%);
+    opacity: 0;
+    transition: transform 420ms var(--ca-ease-out), opacity 180ms var(--ca-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.94;
+      translate: 0 -1px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 8px 20px -6px color-mix(in srgb, var(--ca-accent-solid) 38%, transparent);
+    }
+    .btn-primary:hover:not(:disabled)::after {
+      transform: translateX(120%);
+      opacity: 1;
+    }
   }
   .btn-primary:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.97;
+    translate: 0 0;
   }
   .btn-primary:disabled, .btn-secondary:disabled {
     cursor: not-allowed;
@@ -133,26 +199,49 @@ html.lenis, html.lenis body { height: auto; }
     background: var(--ca-secondary, var(--ca-surface-muted));
     border-color: var(--ca-border);
     color: var(--ca-secondary-text, var(--ca-text));
-    transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), color 150ms var(--ca-ease), transform 110ms ease-out;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition:
+      background-color 150ms var(--ca-ease-out),
+      border-color 150ms var(--ca-ease-out),
+      color 150ms var(--ca-ease-out),
+      box-shadow 160ms var(--ca-ease-out),
+      translate 150ms var(--ca-ease-out),
+      scale 130ms var(--ca-ease-out);
   }
-  .btn-secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ca-text) 6%, var(--ca-surface-muted));
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--ca-text) 7%, var(--ca-surface-muted));
+      border-color: var(--ca-border-strong);
+      translate: 0 -1px;
+      box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.12);
+    }
   }
   .btn-secondary:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.97;
+    translate: 0 0;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium;
     background: transparent;
     border-color: var(--ca-border);
     color: var(--ca-text);
-    transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), color 150ms var(--ca-ease), transform 110ms ease-out;
+    transition:
+      background-color 150ms var(--ca-ease-out),
+      border-color 150ms var(--ca-ease-out),
+      color 150ms var(--ca-ease-out),
+      translate 150ms var(--ca-ease-out),
+      scale 130ms var(--ca-ease-out);
   }
-  .btn-ghost:hover:not(:disabled) {
-    background: var(--ca-surface-muted);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--ca-surface-muted);
+      border-color: var(--ca-border-strong);
+      translate: 0 -1px;
+    }
   }
   .btn-ghost:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.97;
+    translate: 0 0;
   }
   .tag-pill {
     @apply inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-normal;
@@ -354,13 +443,22 @@ html.dark .glass-auth-card {
   border: 1px solid var(--ca-border);
   border-radius: 8px;
   color: var(--ca-text);
-  transition: background-color 150ms var(--ca-ease), border-color 150ms var(--ca-ease), transform 110ms ease-out;
+  transition:
+    background-color 150ms var(--ca-ease-out),
+    border-color 150ms var(--ca-ease-out),
+    translate 150ms var(--ca-ease-out),
+    scale 130ms var(--ca-ease-out);
 }
-.glass-auth-btn-social:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ca-text) 6%, var(--ca-surface-muted));
+@media (hover: hover) and (pointer: fine) {
+  .glass-auth-btn-social:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ca-text) 6%, var(--ca-surface-muted));
+    border-color: var(--ca-border-strong);
+    translate: 0 -1px;
+  }
 }
 .glass-auth-btn-social:active:not(:disabled) {
-  transform: scale(0.97);
+  scale: 0.97;
+  translate: 0 0;
 }
 
 .glass-auth-tabs {
@@ -375,16 +473,30 @@ html.dark .glass-auth-card {
   border: 1px solid var(--ca-border);
 }
 .glass-auth-submit-btn {
+  position: relative;
+  overflow: hidden;
   background: var(--ca-accent-solid);
   color: var(--ca-accent-text);
   border-radius: 8px;
-  transition: opacity 150ms var(--ca-ease), transform 110ms ease-out;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition:
+    opacity 150ms var(--ca-ease-out),
+    box-shadow 180ms var(--ca-ease-out),
+    translate 150ms var(--ca-ease-out),
+    scale 130ms var(--ca-ease-out);
 }
-.glass-auth-submit-btn:hover:not(:disabled) {
-  opacity: 0.9;
+@media (hover: hover) and (pointer: fine) {
+  .glass-auth-submit-btn:hover:not(:disabled) {
+    opacity: 0.94;
+    translate: 0 -1px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 20px -6px color-mix(in srgb, var(--ca-accent-solid) 38%, transparent);
+  }
 }
 .glass-auth-submit-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  scale: 0.97;
+  translate: 0 0;
 }
 
 /* ========================================================================== */
@@ -405,9 +517,24 @@ html:not(.dark) .hero-panel {
   background: var(--ca-surface-muted);
   border-color: var(--ca-border);
   color: var(--ca-text);
+  transition:
+    background-color 150ms var(--ca-ease-out),
+    border-color 150ms var(--ca-ease-out),
+    box-shadow 160ms var(--ca-ease-out),
+    translate 150ms var(--ca-ease-out),
+    scale 130ms var(--ca-ease-out);
 }
-.hero-ghost-button:hover {
-  background: color-mix(in srgb, var(--ca-text) 6%, var(--ca-surface-muted));
+@media (hover: hover) and (pointer: fine) {
+  .hero-ghost-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ca-text) 7%, var(--ca-surface-muted));
+    border-color: var(--ca-border-strong);
+    translate: 0 -1px;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.12);
+  }
+}
+.hero-ghost-button:active:not(:disabled) {
+  scale: 0.97;
+  translate: 0 0;
 }
 
 .hero-quickfacts {
@@ -859,10 +986,23 @@ html.dark .ca-tooltip { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
   color: var(--ca-text);
   font-size: 12px;
   font-weight: 500;
-  transition: border-color 150ms var(--ca-ease), background-color 150ms var(--ca-ease), transform 110ms ease-out;
+  transition:
+    border-color 150ms var(--ca-ease-out),
+    background-color 150ms var(--ca-ease-out),
+    translate 140ms var(--ca-ease-out),
+    scale 120ms var(--ca-ease-out);
 }
-.problem-page-btn:hover:not(:disabled) { background: var(--ca-surface-muted); }
-.problem-page-btn:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .problem-page-btn:hover:not(:disabled) {
+    background: var(--ca-surface-muted);
+    border-color: var(--ca-border-strong);
+    translate: 0 -1px;
+  }
+}
+.problem-page-btn:active:not(:disabled) {
+  scale: 0.97;
+  translate: 0 0;
+}
 .problem-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .problem-preview-backdrop {
@@ -968,14 +1108,16 @@ html, body {
 
 .apple-press {
   transition:
-    transform 110ms ease-out,
-    background-color 150ms var(--ca-ease),
-    border-color 150ms var(--ca-ease),
-    color 150ms var(--ca-ease),
-    opacity 150ms var(--ca-ease);
+    scale 120ms var(--ca-ease-out),
+    translate 140ms var(--ca-ease-out),
+    background-color 150ms var(--ca-ease-out),
+    border-color 150ms var(--ca-ease-out),
+    color 150ms var(--ca-ease-out),
+    opacity 150ms var(--ca-ease-out);
 }
 .apple-press:active:not(:disabled) {
-  transform: scale(0.97);
+  scale: 0.97;
+  translate: 0 0;
 }
 
 .apple-glass-sheet {
