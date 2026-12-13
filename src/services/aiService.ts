@@ -256,6 +256,10 @@ export interface EditorAgentRequest {
   language: string;
   singleAttempt?: boolean;
   selection?: { startLine: number; endLine: number };
+  fileName?: string;
+  problem?: { title: string; statement: string; constraints?: string[] };
+  testResults?: { summary: string; failures: { name: string; input?: string; expected?: string; actual?: string; error?: string }[] };
+  assistMode?: 'coach' | 'full';
   consoleOutput?: string;
   consoleError?: string;
   pendingInputPrompt?: string;

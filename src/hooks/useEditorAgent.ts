@@ -20,7 +20,8 @@ const selectionActions = [
 ] as const;
 type FailedRun = { code: string; output?: string; error?: string };
 type ExecutionResult = LiveEditorActionResult & { failure?: FailedRun };
-type EditorContext = Pick<EditorAgentRequest, 'code' | 'language' | 'consoleOutput' | 'consoleError' | 'pendingInputPrompt'> & {
+type EditorContext = Pick<EditorAgentRequest, 'code' | 'language' | 'consoleOutput' | 'consoleError' | 'pendingInputPrompt'
+  | 'fileName' | 'problem' | 'testResults' | 'assistMode'> & {
   revision: string;
   running: boolean;
   locked?: boolean;
@@ -285,6 +286,8 @@ export function useEditorAgent(context: EditorContext) {
           pendingInputPrompt: attempt ? undefined : source.pendingInputPrompt?.slice(0, 1024),
           history: history.slice(-8), trackedMarkers: controller.trackedMarkers.slice(0, 40), singleAttempt: true,
           selection: attempt ? undefined : selection?.range,
+          fileName: source.fileName?.slice(0, 80), problem: source.problem, testResults: attempt ? undefined : source.testResults,
+          assistMode: source.assistMode,
         }, signal, delta => updateTurn(id, turn => ({ ...turn, text: turn.text + delta })));
         signal.throwIfAborted();
         updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));

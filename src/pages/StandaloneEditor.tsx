@@ -406,6 +406,7 @@ export default function StandaloneEditor() {
   const revision = useMemo(() => (++editorRevision).toString(36), [language, code, activeInput, isRunning, runContext]);
   const agent = useEditorAgent({
     openPanel: () => setAssistantOpen(true),
+    fileName,
     code, language, revision, running: isRunning, pendingInputPrompt,
     consoleOutput: currentRun?.stdout, consoleError: currentRun?.stderr,
     failedRun: currentRun?.failed && !activeInput ? { code, output: currentRun.stdout, error: currentRun.stderr } : undefined,

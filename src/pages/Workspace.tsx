@@ -83,6 +83,18 @@ type RunnerAction = 'run' | 'submit';
 type RunnerState = 'idle' | 'running' | 'completed' | 'error';
 type ConsoleTab = 'testcases' | 'console';
 
+function limitEditorContextText(text: string, bytes: number) {
+  const encoder = new TextEncoder();
+  let start = 0;
+  let end = Math.min(text.length, bytes);
+  while (start < end) {
+    const middle = Math.ceil((start + end) / 2);
+    if (encoder.encode(JSON.stringify(text.slice(0, middle))).length <= bytes) start = middle;
+    else end = middle - 1;
+  }
+  return text.slice(0, start);
+}
+
 export default function Workspace() {
   const { problemId } = useParams();
   const practice = useProblems();
@@ -529,12 +541,19 @@ function WorkspaceSession({
   }, [announce, code, contestId, estimatedPracticeSeconds, isContestMode, language, problem.id, recordSubmission, selectedCase, problem, dailyParam, todayKey]);
 
   const currentFailure = visibleFailure?.code === code && visibleFailure.language === language ? visibleFailure.summary : undefined;
+  const agentProblem = useMemo(() => hasAiCoach && !hideAiAutocomplete ? {
+    title: limitEditorContextText(problem.title, 256),
+    statement: limitEditorContextText(problem.description, 2800),
+    constraints: [limitEditorContextText(problem.constraints.join('\n'), 950)],
+  } : undefined, [hasAiCoach, hideAiAutocomplete, problem]);
   const revision = useMemo(() => JSON.stringify([problem.id, language, code, selectedCase?.id, selectedCase?.input,
     runnerState, executionResult, executionError]), [problem.id, language, code, selectedCase, runnerState, executionResult, executionError]);
   const agent = useEditorAgent({
     openPanel: () => { setActiveTab('Editor AI'); setDescriptionCollapsed(false); },
     code, language, revision, running: runnerState === 'running', locked: !hasAiCoach || hideAiAutocomplete,
     liveActions: false, consoleError: currentFailure,
+    problem: agentProblem,
+    testResults: currentFailure ? { summary: limitEditorContextText(currentFailure, 4000), failures: [] } : undefined,
     failedRun: currentFailure ? { code, error: currentFailure } : undefined,
     execute: async ({ stdin, appendToPending }) => {
       if (!hasAiCoach || hideAiAutocomplete || appendToPending) return { ok: false, message: 'This run is unavailable.' };
