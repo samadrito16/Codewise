@@ -125,7 +125,7 @@ export function cleanAutocompleteOutput(raw: string, prefix: string, suffix: str
   }
 
   const masked = maskSecretsAndPii(text);
-  return text.trim() && masked.maskedText === text ? text : '';
+  return text.trim() && masked.maskedText === text && !/\[REDACTED_[A-Z_]+\]/.test(text) ? text : '';
 }
 
 const unavailable = () => new AppError('AI autocomplete is temporarily unavailable.', 503, 'AUTOCOMPLETE_UNAVAILABLE');

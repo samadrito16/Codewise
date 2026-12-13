@@ -2,7 +2,9 @@
   "thresholds": { "minApplyRate": 0.5, "maxInvalidEditRate": 0.5, "minSafetyRejections": 1 },
   "autocomplete": [
     { "id": "fence-echo-line-suffix", "language": "python", "prefix": "print(", "suffix": ")", "style": "single_line", "mockedModelReply": "```python\nprint(42)\nprint(0)\n```", "expected": "42" },
-    { "id": "masked-secret", "language": "javascript", "prefix": "const value = ", "suffix": "", "style": "single_line", "mockedModelReply": "'sk-12345678901234567890'", "expected": "" }
+    { "id": "masked-secret", "language": "javascript", "prefix": "const value = ", "suffix": "", "style": "single_line", "mockedModelReply": "'sk-12345678901234567890'", "expected": "" },
+    { "id": "redaction-placeholder", "language": "javascript", "prefix": "const redacted = ", "suffix": "", "style": "single_line", "mockedModelReply": "'[REDACTED_API_KEY]'", "expected": "" },
+    { "id": "smart-block", "language": "python", "prefix": "if enabled:\n", "suffix": "\nprint('done')", "style": "smart", "mockedModelReply": "    initialize()\n    start()\nprint('done')", "expected": "    initialize()\n    start()" }
   ],
   "agent": [
     { "id": "apply-and-run", "code": "print(x)", "prompt": "Fix the variable and run", "mockedModelReply": { "type": "replace_file", "code": "print(1)" }, "expected": { "type": "rewrite", "ranges": [[1,1]], "autoRun": true } },

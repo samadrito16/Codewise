@@ -1,7 +1,7 @@
-export type EditorAiOutcome = 'suggestionShown' | 'suggestionAccepted' | 'verifiedRun';
+import { ALL_AUTOCOMPLETE_LANGUAGES } from './editorSnippets';
 
+export type EditorAiOutcome = 'suggestionShown' | 'suggestionAccepted' | 'verifiedRun';
 const PREFIX = 'codewise:editor-ai:';
-const LANGUAGES = ['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust'] as const;
 const autocompleteOutcomes = ['suggestionShown', 'suggestionAccepted'] as const;
 
 function increment(key: string) {
@@ -13,7 +13,7 @@ function increment(key: string) {
 export function recordEditorAiOutcome(outcome: EditorAiOutcome, language?: string) {
   try {
     increment(PREFIX + outcome);
-    const supported = LANGUAGES.find(item => item === language);
+    const supported = ALL_AUTOCOMPLETE_LANGUAGES.find(item => item === language);
     if (outcome !== 'verifiedRun' && supported) increment(`${PREFIX}${supported}:${outcome}`);
   } catch {
     // Storage can be blocked without affecting the editor.
@@ -22,7 +22,7 @@ export function recordEditorAiOutcome(outcome: EditorAiOutcome, language?: strin
 
 export function getEditorAiAutocompleteCounts() {
   try {
-    return Object.fromEntries(LANGUAGES.map(language => [
+    return Object.fromEntries(ALL_AUTOCOMPLETE_LANGUAGES.map(language => [
       language, Object.fromEntries(autocompleteOutcomes.map(outcome => [
         outcome, Number(sessionStorage.getItem(`${PREFIX}${language}:${outcome}`)) || 0,
       ])),
