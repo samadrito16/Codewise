@@ -80,3 +80,42 @@ it('checks the console snapshot again at acceptance', async () => {
   expect(mocks.rewrite).not.toHaveBeenCalled();
   expect(result.current.turns.at(-1)?.notice).toMatch(/editor or console changed/i);
 });
+
+it.each([false, true])('bounds a repair session and stops after a successful or repeated failure (%s)', async repeat => {
+  vi.mocked(streamEditorAgent).mockResolvedValueOnce(reply(true)).mockResolvedValueOnce(reply(true));
+  const { result, submit, execute } = setup();
+  const failure = { ok: true, message: 'Run failed', failure: { code: 'a', error: 'NameError' } };
+  execute.mockResolvedValueOnce(failure).mockResolvedValueOnce(repeat ? failure : { ok: true, message: 'Ran code' });
+  const { request } = await submit();
+  act(() => result.current.decideReview(true));
+  await waitFor(() => expect(result.current.turns.at(-1)?.attemptBadge).toBe('Fix attempt 1/2'));
+  await act(async () => { result.current.decideReview(true); await request; });
+  expect(streamEditorAgent).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(streamEditorAgent).mock.calls[1][0]).toMatchObject({ consoleError: 'NameError', singleAttempt: true });
+  expect(execute).toHaveBeenCalledTimes(2);
+  if (repeat) expect(result.current.turns.at(-1)?.notice).toMatch(/same error/);
+});
+
+it('stops a follow-up request without applying a further action', async () => {
+  vi.mocked(streamEditorAgent).mockResolvedValueOnce(reply(true)).mockImplementationOnce((_data, signal) =>
+    new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })));
+  const { result, submit, execute } = setup();
+  execute.mockResolvedValueOnce({ ok: true, message: 'Failed', failure: { code: 'a', error: 'NameError' } });
+  const { request } = await submit();
+  act(() => result.current.decideReview(true));
+  await waitFor(() => expect(streamEditorAgent).toHaveBeenCalledTimes(2));
+  await act(async () => { result.current.stop(); await request; });
+  expect(vi.mocked(streamEditorAgent).mock.calls[1][1].aborted).toBe(true);
+  expect(mocks.rewrite).toHaveBeenCalledOnce();
+});
+
+it('does not continue a fix session after credit exhaustion', async () => {
+  vi.mocked(streamEditorAgent).mockResolvedValueOnce(reply(true))
+    .mockRejectedValueOnce(Object.assign(new Error('Credits exhausted'), { status: 402 }));
+  const { result, submit, execute } = setup();
+  execute.mockResolvedValueOnce({ ok: true, message: 'Failed', failure: { code: 'a', error: 'NameError' } });
+  const { request } = await submit();
+  await act(async () => { result.current.decideReview(true); await request; });
+  expect(streamEditorAgent).toHaveBeenCalledTimes(2);
+  expect(result.current.turns.at(-1)?.notice).toBe('Credits exhausted');
+});

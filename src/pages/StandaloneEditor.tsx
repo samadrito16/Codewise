@@ -327,7 +327,7 @@ export default function StandaloneEditor() {
 
   // Output console state
   const [output, setOutput] = useState<string>('');
-  const [runContext, setRunContext] = useState<{ code: string; language: EditorLanguage; stdout: string; stderr?: string }>();
+  const [runContext, setRunContext] = useState<{ code: string; language: EditorLanguage; stdout: string; stderr?: string; failed?: boolean }>();
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const runningRef = useRef(false);
@@ -407,6 +407,7 @@ export default function StandaloneEditor() {
   const agent = useEditorAgent({
     code, language, revision, running: isRunning, pendingInputPrompt,
     consoleOutput: currentRun?.stdout, consoleError: currentRun?.stderr,
+    failedRun: currentRun?.failed && !activeInput ? { code, output: currentRun.stdout, error: currentRun.stderr } : undefined,
     execute: executeFromAi,
   });
   useLivePageContext({
@@ -575,7 +576,8 @@ export default function StandaloneEditor() {
 
       const cleanCode = res.success && !res.needsInput
         ? agent.completeRun(source, language, !res.stderr?.trim(), verification) : source;
-      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: res.stderr || (res.success ? undefined : res.details || res.verdict) });
+      const error = res.stderr || (res.success ? undefined : res.details || res.verdict);
+      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: error, failed: !res.success });
       if (!submitted?.ended && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
         setOutput(res.stdout);
         setPendingInput({ kind: isBrowserRun ? 'line' : 'batch', stdin, code: source, language });
@@ -602,12 +604,12 @@ export default function StandaloneEditor() {
       }
 
       setOutput(logs.join('\n'));
-      return res.success ? 'finished' : 'error';
+      return res.success ? 'finished' : { code: source, output: res.stdout, error };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setOutput(`[Execution Exception]\n${message}`);
-      setRunContext({ code: source, language, stdout: '', stderr: message });
-      return 'error';
+      setRunContext({ code: source, language, stdout: '', stderr: message, failed: true });
+      return { code: source, error: message };
     } finally {
       runningRef.current = false;
       setIsRunning(false);
@@ -642,7 +644,7 @@ export default function StandaloneEditor() {
       : handleRunCode(stdin === undefined ? undefined : { stdin, ended: false, fresh: true }, true));
     if (!outcome || outcome === 'busy') return { ok: false, message: 'The editor or console is busy.' };
     if (outcome === 'waiting') return { ok: true, message: stdin === undefined ? 'Waiting for stdin' : 'Sent stdin · Waiting for more input' };
-    if (outcome === 'error') return { ok: true, message: stdin === undefined ? 'Run reported an error' : 'Run with stdin reported an error' };
+    if (typeof outcome === 'object') return { ok: true, message: 'Run reported an error', failure: outcome };
     return { ok: true, message: stdin === undefined ? 'Ran code' : 'Ran with stdin' };
   }
 

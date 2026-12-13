@@ -534,11 +534,16 @@ function WorkspaceSession({
   const agent = useEditorAgent({
     code, language, revision, running: runnerState === 'running', locked: !hasAiCoach || hideAiAutocomplete,
     liveActions: false, consoleError: currentFailure,
+    failedRun: currentFailure ? { code, error: currentFailure } : undefined,
     execute: async ({ stdin, appendToPending }) => {
       if (!hasAiCoach || hideAiAutocomplete || appendToPending) return { ok: false, message: 'This run is unavailable.' };
       const source = editorRef.current?.getValue() ?? code;
       const result = await requestExecution('run', source, stdin);
-      return result ? { ok: true, message: result.verdict } : { ok: false, message: 'The run could not finish.' };
+      if (!result) return { ok: false, message: 'The run could not finish.' };
+      const visibleRun = stdin === undefined && selectedCase?.source !== 'custom';
+      return { ok: true, message: result.verdict, failure: visibleRun && !result.success ? {
+        code: source, output: result.stdout, error: result.stderr || result.verdict,
+      } : undefined };
     },
   });
 

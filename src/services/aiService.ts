@@ -254,6 +254,7 @@ export interface EditorAgentRequest {
   prompt: string;
   code: string;
   language: string;
+  singleAttempt?: boolean;
   consoleOutput?: string;
   consoleError?: string;
   pendingInputPrompt?: string;

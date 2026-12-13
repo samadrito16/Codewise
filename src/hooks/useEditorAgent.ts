@@ -11,18 +11,22 @@ type Monaco = typeof import('monaco-editor');
 type Verification = { effects: LiveEditorEffects; version: number };
 type PendingEdit = Extract<EditorAgentAction, { type: 'rewrite' }> & { summary: string; badge: string };
 const REVIEW_KEY = 'codewise-review-focused-ai-edits';
+type FailedRun = { code: string; output?: string; error?: string };
+type ExecutionResult = LiveEditorActionResult & { failure?: FailedRun };
 type EditorContext = Pick<EditorAgentRequest, 'code' | 'language' | 'consoleOutput' | 'consoleError' | 'pendingInputPrompt'> & {
   revision: string;
   running: boolean;
   locked?: boolean;
   liveActions?: boolean;
-  execute: (options: { stdin?: string; appendToPending?: boolean }) => Promise<LiveEditorActionResult>;
+  failedRun?: FailedRun;
+  execute: (options: { stdin?: string; appendToPending?: boolean }) => Promise<ExecutionResult>;
 };
 interface Turn {
   id: number;
   role: 'user' | 'assistant';
   text: string;
   badge?: string;
+  attemptBadge?: string;
   notice?: string;
   masked?: boolean;
   live?: boolean;
@@ -144,7 +148,7 @@ export function useEditorAgent(context: EditorContext) {
   }
 
   async function applyAction(action: EditorAgentAction, snapshot: Verification, revision: string, id: number, signal: AbortSignal, animate = true):
-    Promise<LiveEditorActionResult> {
+    Promise<ExecutionResult> {
     signal.throwIfAborted();
     const controller = effects.current;
     const instance = editor.current;
@@ -192,53 +196,86 @@ export function useEditorAgent(context: EditorContext) {
       if (!result.ok) return result;
       const message = `${badge} · ${result.message}`;
       updateTurn(id, turn => ({ ...turn, badge: message }));
-      return { ok: true, message };
+      return { ...result, message };
     }
     return { ok: true, message: badge };
   }
 
-  async function submit(prompt: string) {
-    const controller = effects.current;
-    const source = contextRef.current;
+  async function submit(prompt: string, failedRun?: FailedRun) {
     const command = prompt.trim();
-    if (!controller || !command || !availableRef.current || source.running) return;
+    if (!effects.current || !command || !availableRef.current || contextRef.current.running) return;
     const request = begin();
     if (!request) return;
     const { signal } = request;
-    const id = ++nextId.current;
-    const user: Turn = { id: ++nextId.current, role: 'user', text: command };
-    setTurns(previous => [...previous.slice(-98), user, { id, role: 'assistant', text: '' }]);
-    const { model } = controller;
-    const code = model.getValue();
-    const snapshot = { effects: controller, version: model.getVersionId() };
+    let id = 0;
+    let failure = failedRun;
+    let allowRun = false;
+    let stdin: string | undefined;
+    const seenFailures = new Set<string>();
+    const history = turns.filter(turn => turn.text && !turn.notice && !turn.live).slice(-8)
+      .map(({ role, text }) => ({ role, text: text.slice(0, 4096) }));
+    const firstAttempt = failedRun ? 1 : 0;
     try {
-      if (code.length > 24_576) throw new Error('The editor assistant supports up to 24,576 characters of code.');
-      const history = turns.filter(turn => turn.text && !turn.notice && !turn.live).slice(-8)
-        .map(({ role, text }) => ({ role, text: text.slice(0, 4096) }));
-      const result = await streamEditorAgent({
-        prompt: command, code, language: source.language, consoleOutput: source.consoleOutput?.slice(-8192),
-        consoleError: source.consoleError?.slice(-8192), pendingInputPrompt: source.pendingInputPrompt?.slice(0, 1024),
-        history, trackedMarkers: controller.trackedMarkers.slice(0, 40),
-      }, signal, delta => updateTurn(id, turn => ({ ...turn, text: turn.text + delta })));
-      signal.throwIfAborted();
-      updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));
-      const action = result.status === 'ok' ? result.actions[0] : undefined;
-      if (action?.type === 'rewrite') {
-        const fullFile = action.edits.length === 1 && action.edits[0].startLine === 1
-          && action.edits[0].endLine === code.replace(/\r\n?/g, '\n').split('\n').length;
-        if ((alwaysReview || fullFile) && !await review({ ...action, summary: result.summary,
-          badge: fullFile ? 'Full-file rewrite' : 'Focused rewrite' }, signal)) {
-          signal.throwIfAborted();
-          updateTurn(id, turn => ({ ...turn, notice: 'Edit rejected.' }));
-          return;
+      for (let attempt = firstAttempt; attempt <= 2; attempt++) {
+        signal.throwIfAborted();
+        const controller = effects.current;
+        const source = contextRef.current;
+        if (!controller || !availableRef.current || integrityLockedRef.current || source.running) break;
+        const { model } = controller;
+        const code = model.getValue();
+        if (attempt) {
+          if (!failure || failure.code !== code) break;
+          const signature = (failure.error?.trim() || failure.output?.trim() || '').replace(/\s+/g, ' ');
+          if (!signature || seenFailures.has(signature)) {
+            updateTurn(id, turn => ({ ...turn, notice: 'Stopped because the run reported the same error.' }));
+            break;
+          }
+          seenFailures.add(signature);
         }
+        id = ++nextId.current;
+        const prompt = attempt ? (allowRun ? 'Fix the failing run and run the code again.' : 'Fix the failing run without running it.') : command;
+        const badge = attempt ? `Fix attempt ${attempt}/2` : undefined;
+        const user: Turn = { id: ++nextId.current, role: 'user', text: prompt };
+        setTurns(previous => [...previous.slice(-98), user, { id, role: 'assistant', text: '', attemptBadge: badge }]);
+        const snapshot = { effects: controller, version: model.getVersionId() };
+        if (code.length > 24_576) throw new Error('The editor assistant supports up to 24,576 characters of code.');
+        const result = await streamEditorAgent({
+          prompt, code, language: source.language, consoleOutput: (attempt ? failure?.output : source.consoleOutput)?.slice(-8192),
+          consoleError: (attempt ? failure?.error : source.consoleError)?.slice(-8192),
+          pendingInputPrompt: attempt ? undefined : source.pendingInputPrompt?.slice(0, 1024),
+          history: history.slice(-8), trackedMarkers: controller.trackedMarkers.slice(0, 40), singleAttempt: true,
+        }, signal, delta => updateTurn(id, turn => ({ ...turn, text: turn.text + delta })));
+        signal.throwIfAborted();
+        updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));
+        history.push({ role: 'user', text: prompt.slice(0, 4096) }, { role: 'assistant', text: result.summary.slice(0, 4096) });
+        const proposed = result.status === 'ok' ? result.actions[0] : undefined;
+        const action = attempt ? proposed?.type === 'rewrite' ? { ...proposed, autoRun: allowRun, stdin } : undefined : proposed;
+        if (!attempt && action?.type === 'rewrite') {
+          allowRun = action.autoRun === true;
+          stdin = allowRun ? action.stdin : undefined;
+        }
+        if (action?.type === 'rewrite') {
+          const fullFile = action.edits.length === 1 && action.edits[0].startLine === 1
+            && action.edits[0].endLine === code.replace(/\r\n?/g, '\n').split('\n').length;
+          if ((alwaysReview || fullFile) && !await review({ ...action, summary: result.summary,
+            badge: fullFile ? 'Full-file rewrite' : 'Focused rewrite' }, signal)) {
+            signal.throwIfAborted();
+            updateTurn(id, turn => ({ ...turn, notice: 'Edit rejected.' }));
+            return;
+          }
+        }
+        const outcome = action && await applyAction(action, snapshot, source.revision, id, signal, false).catch(error => ({
+          ok: false, message: error instanceof Error ? error.message : 'The editor could not apply the action.',
+        }));
+        if (outcome && !outcome.ok && !signal.aborted) updateTurn(id, turn => ({ ...turn, notice: outcome.message }));
+        else if (outcome?.ok) updateTurn(id, turn => ({ ...turn, badge: turn.badge || outcome.message }));
+        signal.throwIfAborted();
+        failure = outcome?.failure;
+        if (!allowRun || !failure || (!failure.error?.trim() && !failure.output?.trim()) || attempt === 2) break;
+        // Let the host publish the latest run and its revision before taking another snapshot.
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        if (effects.current !== controller || contextRef.current.language !== source.language) break;
       }
-      const outcome = action && await applyAction(action, snapshot, source.revision, id, signal, false).catch(error => ({
-        ok: false, message: error instanceof Error ? error.message : 'The editor could not apply the action.',
-      }));
-      if (outcome && !outcome.ok && !signal.aborted) updateTurn(id, turn => ({ ...turn, notice: outcome.message }));
-      else if (outcome?.ok) updateTurn(id, turn => ({ ...turn, badge: turn.badge || outcome.message }));
-      signal.throwIfAborted();
     } catch (error) {
       const message = signal.aborted ? 'Stopped.' : error instanceof Error ? error.message : 'The editor assistant could not respond.';
       request.abort();
@@ -296,12 +333,17 @@ export function useEditorAgent(context: EditorContext) {
 
   return {
     mount, submit, stop, turns, busy, editing, available, canVerify, verify, draftForStorage,
+    canFix: Boolean(context.failedRun && !busy && available && !context.running),
+    fixFailingRun: () => {
+      const failure = contextRef.current.failedRun;
+      if (failure) return submit('Fix the failing run', failure);
+    },
     pendingEdit, decideReview, handleReviewKey, alwaysReview, language: context.language,
     setAlwaysReview: (value: boolean) => {
       setAlwaysReview(value);
       try { localStorage.setItem(REVIEW_KEY, String(value)); } catch { /* session preference still works */ }
     },
-    canStop: busy && !pendingEdit && !context.running,
+    canStop: busy && !pendingEdit,
     ready: Boolean(effects.current) && !context.running,
     hasMarkers: Boolean(effects.current?.trackedMarkers.length),
     canRevert: effects.current?.canRevert ?? false,

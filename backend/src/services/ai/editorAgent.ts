@@ -37,6 +37,7 @@ export const editorAgentRequestSchema = z.object({
   prompt: z.string().trim().min(1).max(4096),
   language: z.enum(['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust']),
   code: z.string().max(24_576),
+  singleAttempt: z.boolean().optional(),
   consoleOutput: z.string().max(8192).optional(),
   consoleError: z.string().max(8192).optional(),
   pendingInputPrompt: z.string().min(1).max(1024).optional(),
@@ -245,7 +246,7 @@ export async function executeEditorAgent(
     let action: EditorAgentAction | undefined;
     let summary = '';
     let proposedAction: EditorProposal | undefined;
-    for (const attempt of [0, 1]) {
+    for (const attempt of input.singleAttempt ? [0] : [0, 1]) {
       assertUnlocked();
       if (attempt && await repo.getTodaySpendMicroUsd() >= flags.dailySpendCapMicroUsd) break;
       const repair = attempt

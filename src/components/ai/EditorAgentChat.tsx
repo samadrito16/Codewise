@@ -77,6 +77,7 @@ export function EditorAgentChat({ agent, title, onClose }: {
         ) : (
           <div key={turn.id} className="mr-3 space-y-2 rounded-xl border border-[var(--ca-border)] px-3 py-2">
             {turn.live && <p className="text-xs font-medium text-muted">Live Coach</p>}
+            {turn.attemptBadge && <span className="ai-action-chip">{turn.attemptBadge}</span>}
             {turn.text && <AiMarkdown text={turn.text} />}
             {!turn.text && !turn.badge && !turn.notice && agent.busy && index === agent.turns.length - 1
               && <AiThinkingIndicator state="working" label="Working on your request…" />}
@@ -118,6 +119,7 @@ export function EditorAgentChat({ agent, title, onClose }: {
         if (!voice.listening && !voice.processing) submit(draft);
       }}>
         {voice.error && <p role="status" className="text-xs text-rose-500">{voice.error}</p>}
+        {agent.canFix && <button type="button" className="ai-action-chip" onClick={() => void agent.fixFailingRun()}>Fix failing run</button>}
         <label className="flex items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={agent.alwaysReview} onChange={event => agent.setAlwaysReview(event.target.checked)} />
           Always review AI edits (including focused edits)
