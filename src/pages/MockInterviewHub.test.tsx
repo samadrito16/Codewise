@@ -48,11 +48,11 @@ it('retries a failed report with the finished transcript without restarting the 
   complete.mockRejectedValueOnce(new Error('Report service unavailable')).mockResolvedValueOnce({} as never);
 
   render(<MemoryRouter><MockInterviewHub /></MemoryRouter>);
-  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Live Mock Interview/ });
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Interview/ });
   await waitFor(() => expect(start.disabled).toBe(false));
   fireEvent.click(start);
   await waitFor(() => expect(liveStart).toHaveBeenCalledTimes(1));
-  fireEvent.click(screen.getByRole('button', { name: /Finish & Generate Report/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Finish Interview/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Retry report' }));
   await waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
   expect(liveFinish).toHaveBeenCalledTimes(1);
@@ -77,7 +77,7 @@ it('lets the server choose panel size', async () => {
   expect(screen.queryByLabelText('Interviewer voice')).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: /Panel interview/ }));
   expect(screen.queryByLabelText('Panel size')).toBeNull();
-  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Live Mock Interview/ });
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Interview/ });
   await waitFor(() => expect(start.disabled).toBe(false));
   fireEvent.click(start);
   await waitFor(() => expect(mockInterviewApi.prepareLiveInterview).toHaveBeenCalledWith(expect.objectContaining({
@@ -109,7 +109,7 @@ it('sends the selected archetype for a one-on-one mock interview', async () => {
   render(<MemoryRouter><MockInterviewHub /></MemoryRouter>);
   fireEvent.click(screen.getByRole('radio', { name: /One-on-one/ }));
   fireEvent.click(screen.getByRole('radio', { name: /Rushed Hiring Manager/ }));
-  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Live Mock Interview/ });
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Interview/ });
   await waitFor(() => expect(start.disabled).toBe(false));
   fireEvent.click(start);
   await waitFor(() => expect(mockInterviewApi.prepareLiveInterview).toHaveBeenCalledWith(expect.objectContaining({
@@ -125,7 +125,7 @@ it('stores speech-timing consent on the mock session and reuses it on interviewe
   render(<MemoryRouter><MockInterviewHub /></MemoryRouter>);
   fireEvent.click(screen.getByRole('radio', { name: /One-on-one/ }));
   fireEvent.click(screen.getByRole('checkbox', { name: /Include speech-timing practice signals/ }));
-  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Live Mock Interview/ });
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Interview/ });
   await waitFor(() => expect(start.disabled).toBe(false));
   fireEvent.click(start);
   await waitFor(() => expect(mockInterviewApi.prepareLiveInterview).toHaveBeenCalledWith(expect.objectContaining({
@@ -173,7 +173,7 @@ it('replaces earlier settings after parsing a resume and accepts new manual edit
   expect(mockInterviewApi.recommendLiveInterview).toHaveBeenCalledWith(expect.objectContaining({ resumeId: 'new', roleHint: '' }), expect.anything());
 
   fireEvent.change(screen.getByLabelText('Target Role'), { target: { value: 'UI Engineer' } });
-  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Live Mock Interview/ });
+  const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Interview/ });
   await waitFor(() => expect(start.disabled).toBe(false));
   fireEvent.click(start);
   await waitFor(() => expect(mockInterviewApi.prepareLiveInterview).toHaveBeenCalledWith(expect.objectContaining({ resumeId: 'new', role: 'UI Engineer', level: 'junior' })));

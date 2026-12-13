@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import http from 'node:http';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { InteractionStatus, LiveServerMessage, MediaModality, ThinkingLevel, VoiceActivityType, type GoogleGenAI, type Session } from '@google/genai';
+import { Behavior, InteractionStatus, LiveServerMessage, MediaModality, ThinkingLevel, VoiceActivityType, type GoogleGenAI, type Session } from '@google/genai';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import WebSocket from 'ws';
@@ -192,6 +192,16 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.match(String((await once(open(undefined, 'http://untrusted.invalid'), 'error'))[0]), /403/);
 
   await db.updateUser(user.id, { plan: 'free' });
+  await assert.rejects(
+    authorizeLiveSession({ ...user, plan: 'free' }, liveRequestSchema.parse({ deeperReasoning: true })),
+    (error: { statusCode?: number; code?: string }) => error.statusCode === 403 && error.code === 'PLAN_UPGRADE_REQUIRED',
+  );
+  await assert.rejects(
+    authorizeLiveSession({ ...user, plan: 'free' }, liveRequestSchema.parse({ reasoningEffort: 'high' })),
+    (error: { statusCode?: number; code?: string }) => error.statusCode === 403 && error.code === 'PLAN_UPGRADE_REQUIRED',
+  );
+
+  await db.updateUser(user.id, { plan: 'pro' });
   const configuredModel = config.ai.models.gemini.live;
   assert.equal(configuredModel, 'gemini-4-live');
   try {
@@ -200,6 +210,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   } finally {
     config.ai.models.gemini.live = configuredModel;
   }
+  await db.updateUser(user.id, { plan: 'free' });
 
   const firstPage = await requestJson<{ voices: unknown[]; hasNextPage: boolean }>('/api/ai/live/voices');
   assert.equal(firstPage.status, 200);
@@ -317,19 +328,79 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.equal((await once(open(proctoredTicket.data.token), 'close'))[0], 4403);
   assert.equal((await preflight({ debriefScope: { roundId: 'verified-round' } })).status, 403);
   await db.completeInterviewRound('verified-round', user.id);
+  await db.updateUser(user.id, { plan: 'premium' });
+  const customEffortTicket = await createLiveTicket(
+    { ...user, plan: 'premium' },
+    liveRequestSchema.parse({ voice: 'Kore', deeperReasoning: true, reasoningEffort: 'xhigh' }),
+  );
+  const customEffortSocket = open(customEffortTicket.token);
+  await receive(customEffortSocket, 'ready');
+  const customEffortConnection = connections.at(-1)!;
+  assert.deepEqual(customEffortConnection.config?.thinkingConfig, { thinkingLevel: ThinkingLevel.HIGH, includeThoughts: false });
+  const customEffortEvents: Record<string, unknown>[] = [];
+  customEffortSocket.on('message', payload => customEffortEvents.push(JSON.parse(String(payload))));
+  const customEffortMessage = (message: Partial<LiveServerMessage>) =>
+    customEffortConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
+  const customEffortUtterance = receive(customEffortSocket, 'utterance_complete');
+  customEffortMessage({ serverContent: { interactionStatus: InteractionStatus.IN_PROGRESS, turnComplete: true } });
+  await customEffortUtterance;
+  assert.deepEqual(customEffortEvents.map(event => event.type), ['interaction_status', 'utterance_complete']);
+  const customEffortCompletion = receive(customEffortSocket, 'turn_complete');
+  customEffortMessage({ serverContent: { interactionStatus: InteractionStatus.IDLE } });
+  await customEffortCompletion;
+  customEffortSocket.close();
+  await once(customEffortSocket, 'close');
+
+  const minimalTicket = await createLiveTicket(
+    { ...user, plan: 'premium' },
+    liveRequestSchema.parse({ voice: 'Kore', deeperReasoning: true, reasoningEffort: 'minimal' }),
+  );
+  const minimalSocket = open(minimalTicket.token);
+  await receive(minimalSocket, 'ready');
+  const minimalConnection = connections.at(-1)!;
+  assert.deepEqual(minimalConnection.config?.thinkingConfig, { thinkingLevel: ThinkingLevel.MINIMAL, includeThoughts: false });
+  const minimalCompletion = receive(minimalSocket, 'turn_complete');
+  minimalConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
+    serverContent: { turnComplete: true },
+  }));
+  await minimalCompletion;
+  minimalSocket.close();
+  await once(minimalSocket, 'close');
+
+  const lowTicket = await createLiveTicket(
+    { ...user, plan: 'premium' },
+    liveRequestSchema.parse({ voice: 'Kore', deeperReasoning: true, reasoningEffort: 'low' }),
+  );
+  const lowSocket = open(lowTicket.token);
+  await receive(lowSocket, 'ready');
+  const lowConnection = connections.at(-1)!;
+  assert.deepEqual(lowConnection.config?.thinkingConfig, { thinkingLevel: ThinkingLevel.LOW, includeThoughts: false });
+  const lowUtterance = receive(lowSocket, 'utterance_complete');
+  lowConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
+    serverContent: { interactionStatus: InteractionStatus.IN_PROGRESS, turnComplete: true },
+  }));
+  await lowUtterance;
+  const lowCompletion = receive(lowSocket, 'turn_complete');
+  lowConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
+    serverContent: { interactionStatus: InteractionStatus.IDLE },
+  }));
+  await lowCompletion;
+  lowSocket.close();
+  await once(lowSocket, 'close');
+
   const debrief = await preflight({ debriefScope: { roundId: 'verified-round' }, voice: 'Megh', deeperReasoning: true });
   assert.equal(debrief.status, 201);
   const debriefSocket = open(debrief.data.token);
   assert.equal((await receive(debriefSocket, 'ready')).voice, 'Megh');
-  assert.match(String(connections[1].config?.systemInstruction), /Verified completed-attempt debrief/);
-  assert.equal(connections[1].config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName, 'Megh');
-  assert.equal(connections[1].config?.speechConfig?.languageCode, undefined);
-  assert.deepEqual(connections[1].config?.thinkingConfig, { thinkingLevel: ThinkingLevel.MEDIUM, includeThoughts: false });
+  assert.match(String(connections.at(-1)?.config?.systemInstruction), /Verified completed-attempt debrief/);
+  assert.equal(connections.at(-1)?.config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName, 'Megh');
+  assert.equal(connections.at(-1)?.config?.speechConfig?.languageCode, undefined);
+  assert.deepEqual(connections.at(-1)?.config?.thinkingConfig, { thinkingLevel: ThinkingLevel.MEDIUM, includeThoughts: false });
 
   const events: Record<string, unknown>[] = [];
   debriefSocket.on('message', payload => events.push(JSON.parse(String(payload))));
   const debriefMessage = (message: Partial<LiveServerMessage>) =>
-    connections[1].callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
+    connections.at(-1)!.callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
   const utterance = receive(debriefSocket, 'utterance_complete');
   debriefMessage({ serverContent: {
     interactionStatus: InteractionStatus.IN_PROGRESS, turnComplete: true,
@@ -371,10 +442,11 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.equal(editorTicket.status, 201);
   const editorSocket = open(editorTicket.data.token);
   await receive(editorSocket, 'ready');
-  const editorTool = connections[2].config?.tools?.[0];
+  const editorTool = connections.at(-1)?.config?.tools?.[0];
   assert.ok(editorTool && 'functionDeclarations' in editorTool);
   assert.deepEqual(editorTool.functionDeclarations?.map(tool => tool.name),
     ['debug_editor_lines', 'rewrite_editor_code', 'write_editor_file', 'execute_editor_program']);
+  assert.ok(editorTool.functionDeclarations?.every(tool => tool.behavior === undefined));
   const previousContexts = sentContext.length;
   editorSocket.send(JSON.stringify({
     type: 'context_update', language: 'python', code: 'print(input("Name?"))',
@@ -383,7 +455,7 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   for (let attempt = 0; attempt < 20 && sentContext.length === previousContexts; attempt++) await delay(10);
   assert.match(JSON.stringify(sentContext.at(-1)), /pendingInputPrompt.+revision-1/);
   const editorMessage = (message: Partial<LiveServerMessage>) =>
-    connections[2].callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
+    connections.at(-1)!.callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
   const provideInput = {
     name: 'execute_editor_program', args: { stdin: 'Alice', appendToPending: true, revision: 'revision-1' },
   };
@@ -420,6 +492,44 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   editorSocket.close();
   await once(editorSocket, 'close');
 
+  const reasoningEditorTicket = await createLiveTicket(
+    { ...user, plan: 'premium' },
+    liveRequestSchema.parse({ editor: true, sharePage: true, reasoningEffort: 'high' }),
+  );
+  const reasoningEditorSocket = open(reasoningEditorTicket.token);
+  await receive(reasoningEditorSocket, 'ready');
+  const reasoningEditorConnection = connections.at(-1)!;
+  const reasoningEditorTools = reasoningEditorConnection.config?.tools?.[0];
+  assert.ok(reasoningEditorTools && 'functionDeclarations' in reasoningEditorTools);
+  assert.ok(reasoningEditorTools.functionDeclarations?.every(tool => tool.behavior === Behavior.NON_BLOCKING));
+  const reasoningEditorContextCount = sentContext.length;
+  reasoningEditorSocket.send(JSON.stringify({
+    type: 'context_update', language: 'python', code: 'print(input())',
+    result: 'Name?', pendingInputPrompt: 'Name?', editorRevision: 'reasoning-revision-1',
+  }));
+  for (let attempt = 0; attempt < 20 && sentContext.length === reasoningEditorContextCount; attempt++) await delay(10);
+  const reasoningEditorMessage = (message: Partial<LiveServerMessage>) =>
+    reasoningEditorConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), message));
+  const reasoningEditorCommand = receive(reasoningEditorSocket, 'caption');
+  reasoningEditorSocket.send(JSON.stringify({ type: 'text', text: 'Pass Alice to the waiting input.' }));
+  await reasoningEditorCommand;
+  const reasoningEditorAction = receive(reasoningEditorSocket, 'editor_action');
+  reasoningEditorMessage({ toolCall: { functionCalls: [{
+    id: 'reasoning-editor-input', name: 'execute_editor_program',
+    args: { stdin: 'Alice', appendToPending: true, revision: 'reasoning-revision-1' },
+  }] } });
+  const reasoningDispatch = await reasoningEditorAction;
+  const reasoningResponsesBefore = toolResponses.length;
+  reasoningEditorSocket.send(JSON.stringify({
+    type: 'editor_action_result', id: reasoningDispatch.id, ok: true, message: 'Ran with stdin',
+  }));
+  for (let attempt = 0; attempt < 20 && toolResponses.length === reasoningResponsesBefore; attempt++) await delay(10);
+  assert.deepEqual(toolResponses.at(-1)?.functionResponses, [
+    { id: 'reasoning-editor-input', name: 'execute_editor_program', response: { output: 'Ran with stdin' } },
+  ]);
+  reasoningEditorSocket.close();
+  await once(reasoningEditorSocket, 'close');
+
   assert.equal((await uploadResume(false)).status, 401);
   const uploaded = await uploadResume();
   assert.equal(uploaded.status, 201);
@@ -431,9 +541,9 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   const contextCountBeforeInterview = sentContext.length;
   const interviewSocket = open(resumeTicket.data.token);
   await receive(interviewSocket, 'ready');
-  assert.match(String(connections[3].config?.systemInstruction), /RESUME-BASED LIVE INTERVIEW/);
-  assert.match(String(connections[3].config?.systemInstruction), /improved API latency/);
-  assert.doesNotMatch(String(connections[3].config?.systemInstruction), /candidate@example\.com/);
+  assert.match(String(connections.at(-1)?.config?.systemInstruction), /RESUME-BASED LIVE INTERVIEW/);
+  assert.match(String(connections.at(-1)?.config?.systemInstruction), /improved API latency/);
+  assert.doesNotMatch(String(connections.at(-1)?.config?.systemInstruction), /candidate@example\.com/);
   for (let attempt = 0; attempt < 20 && sentContext.length < contextCountBeforeInterview + 1; attempt++) await delay(10);
   assert.match(JSON.stringify(sentContext.at(-1)), /Begin the interview now/);
   const interviewContextCount = sentContext.length;
@@ -560,6 +670,20 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   assert.match(String((await groupCaption).text), /Let us weigh the trade-offs/);
   await groupTurnEnded;
   assert.equal(groupAudioEvents.length, 0, 'group_discussion interviews never forward raw native model audio');
+
+  const closingCaption = receive(groupSocket, 'caption');
+  const interviewEnded = receive(groupSocket, 'interview_ended');
+  groupConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
+    serverContent: {
+      outputTranscription: { text: 'Maya speaking. Thank you for joining us today. [END_INTERVIEW]', finished: true },
+      turnComplete: true,
+    },
+  }));
+  const closingText = String((await closingCaption).text);
+  assert.match(closingText, /Thank you for joining us today\./);
+  assert.doesNotMatch(closingText, /\[END_INTERVIEW\]/);
+  await interviewEnded;
+
   groupSocket.close();
   await once(groupSocket, 'close');
 

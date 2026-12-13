@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Link2,
-  Loader2,
   MessageCircle,
   MessagesSquare,
   Quote,
@@ -34,6 +33,8 @@ import {
   type RubricDimension,
 } from '../lib/mockInterviewEvidence';
 import InterviewPracticeSignalsPanel from '../components/interview/InterviewPracticeSignalsPanel';
+import { InterviewSkeleton } from '../components/interview/InterviewProgress';
+import { animate, useReducedMotion } from 'motion/react';
 
 type ReportSection = 'overview' | 'questions' | 'transcript' | 'feedback';
 type RubricScores = StoredQuestionEvaluation['evaluation']['scores'];
@@ -160,6 +161,13 @@ function RubricBars({ scores, evidenceFor, onOpen }: {
 }
 
 function ScoreRing({ score }: { score: number }) {
+  const reduceMotion = useReducedMotion();
+  const [displayScore, setDisplayScore] = useState(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    const animation = animate(0, score, { duration: 0.65, onUpdate: setDisplayScore });
+    return () => animation.stop();
+  }, [score, reduceMotion]);
   const radius = 43;
   const circumference = 2 * Math.PI * radius;
   const normalizedScore = Math.max(0, Math.min(10, score));
@@ -181,7 +189,7 @@ function ScoreRing({ score }: { score: number }) {
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-semibold tabular-nums text-primary">{normalizedScore.toFixed(1)}</span>
+        <span className="text-4xl font-semibold tabular-nums text-primary">{(reduceMotion ? normalizedScore : displayScore).toFixed(1)}</span>
         <span className="text-sm text-muted">out of 10</span>
       </span>
     </span>
@@ -361,12 +369,7 @@ export default function MockInterviewReport() {
   };
 
   if (loading) {
-    return (
-      <div className="w-full px-0 py-16 text-center text-base text-muted">
-        <Loader2 size={26} className="mx-auto mb-3 animate-spin text-[var(--ca-accent-solid)]" />
-        Loading interview report...
-      </div>
-    );
+    return <InterviewSkeleton label="Loading interview report" />;
   }
 
   if (!report || !session) {
@@ -452,6 +455,20 @@ export default function MockInterviewReport() {
     ));
   };
   const activeAnswerEvidenceQuotes = activeEvaluation ? verifiedAnswerEvidenceQuotes(activeEvaluation) : [];
+  const activeCandidateAnswer = activeQuestion
+    ? messages.filter((message) => message.role === 'candidate'
+      && message.questionIndex === activeQuestion.questionIndex
+      && message.content !== '[Skipped question]').map((message) => message.content).join('\n\n')
+    : '';
+  const activeBestLine = activeEvaluation ? SCORE_DIMENSIONS
+    .filter((dimension) => typeof activeEvaluation.evaluation.scores[dimension.key] === 'number')
+    .sort((left, right) => (activeEvaluation.evaluation.scores[right.key] ?? 0) - (activeEvaluation.evaluation.scores[left.key] ?? 0))
+    .map((dimension) => ({
+      dimension: dimension.label,
+      score: Number(activeEvaluation.evaluation.scores[dimension.key] ?? 0),
+      passage: evidenceFor(activeEvaluation, dimension.key).find((item) => item.kind === 'quote' || item.kind === 'answer'),
+    }))
+    .find((item) => item.passage) ?? null : null;
   const aggregateEvidence = (dimension?: RubricDimension) =>
     uniqueEvidence(evaluations.flatMap((evaluation) => evidenceFor(evaluation, dimension)));
   const openEvidence: OpenEvidence = (label, passages) => {
@@ -555,6 +572,21 @@ export default function MockInterviewReport() {
       >
         {activeSection === 'overview' && (
           <div className="space-y-5">
+            <section aria-label="Three takeaways" className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-5 lg:p-6">
+              <h2 className="mb-3 text-sm font-semibold text-primary">Three takeaways</h2>
+              <div className="grid gap-3 md:grid-cols-3">
+                {[
+                  { label: 'Keep doing', text: report.overall.top_strengths[0] ?? 'No standout strength was verified from this report yet.' },
+                  { label: 'Focus on', text: report.overall.top_improvements[0] ?? 'No specific improvement was verified from this report yet.' },
+                  { label: 'Practise next', text: report.overall.practice_next },
+                ].map((item, index) => (
+                  <div key={item.label} className="rounded-xl bg-[var(--ca-surface-muted)] p-4">
+                    <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">0{index + 1} · {item.label}</span>
+                    <p className="text-sm leading-relaxed text-secondary">{item.text}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.5fr)]">
               <section className="flex flex-wrap items-center justify-center gap-5 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 sm:justify-start lg:p-8">
                 {report.overall.overall_score !== null ? (
@@ -737,6 +769,14 @@ export default function MockInterviewReport() {
                   />
                 </section>
 
+                {activeBestLine && activeEvaluation ? (
+                  <section aria-label="Best line of your answer" className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5">
+                    <h3 className="mb-2 text-sm font-semibold text-emerald-300">Best line of your answer</h3>
+                    <blockquote className="border-l-2 border-emerald-400/70 pl-4 text-sm italic leading-relaxed text-primary">“{activeBestLine.passage!.message.content.slice(activeBestLine.passage!.start, activeBestLine.passage!.end)}”</blockquote>
+                    <p className="mt-2 text-xs text-muted">This was your strongest supported signal: {activeBestLine.dimension}, {activeBestLine.score}/10.</p>
+                  </section>
+                ) : null}
+
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6">
                     <h3 className="mb-3 text-base font-semibold text-emerald-400">Strengths</h3>
@@ -764,15 +804,26 @@ export default function MockInterviewReport() {
                   </section>
                 </div>
 
-                {messages.some((message) => message.role === 'candidate' && message.questionIndex === activeQuestion?.questionIndex) && (
+                {activeCandidateAnswer && (
                   <section className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6">
                     <h3 className="mb-3 text-base font-semibold text-primary">Your answer</h3>
-                    <div className="space-y-3 text-sm leading-relaxed text-secondary">
-                      {messages
-                        .filter((message) => message.role === 'candidate' && message.questionIndex === activeQuestion?.questionIndex)
-                        .map((message) => <p key={message.id} className="whitespace-pre-wrap">{message.content}</p>)}
-                    </div>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-secondary">{activeCandidateAnswer}</p>
                   </section>
+                )}
+                {activeEvaluation.evaluation.improved_answer && (
+                  <details className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
+                    <summary className="mb-3 cursor-pointer text-base font-semibold text-primary">View stronger sample answer</summary>
+                    <p className="text-sm leading-relaxed text-secondary">{activeEvaluation.evaluation.improved_answer}</p>
+                    {feedbackControls(`feedback:evaluation:${activeEvaluation.id}:improved_answer`, 'stronger sample answer')}
+                  </details>
+                )}
+
+                {report.overall.coaching_verified && activeEvaluation.evaluation.interviewerNote && (
+                  <details className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-5">
+                    <summary className="cursor-pointer text-sm font-semibold text-primary">Reveal interviewer’s note</summary>
+                    <p className="mt-2 text-xs text-muted">Private practice note from your answer review</p>
+                    <p className="mt-2 text-sm text-secondary">{activeEvaluation.evaluation.interviewerNote}</p>
+                  </details>
                 )}
 
                 {activeAnswerEvidenceQuotes.length > 0 && (
@@ -786,13 +837,6 @@ export default function MockInterviewReport() {
                   </section>
                 )}
 
-                {activeEvaluation.evaluation.improved_answer && (
-                  <details className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
-                    <summary className="cursor-pointer text-base font-semibold text-primary">View stronger sample answer</summary>
-                    <p className="mt-4 text-sm leading-relaxed text-secondary">{activeEvaluation.evaluation.improved_answer}</p>
-                    {feedbackControls(`feedback:evaluation:${activeEvaluation.id}:improved_answer`, 'stronger sample answer')}
-                  </details>
-                )}
               </article>
             )}
             {!hasOverallOnlyEvaluation && activeQuestion && !activeEvaluation && (

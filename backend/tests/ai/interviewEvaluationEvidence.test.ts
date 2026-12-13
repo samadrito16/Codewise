@@ -139,3 +139,28 @@ test('only coaching approved with exact source evidence reaches the evaluation',
   assert.deepEqual(evaluation.gaps, []);
   assert.equal(evaluation.improved_answer, null);
 });
+
+test('the radar and private note require evidence without changing the existing rubric', async () => {
+  const interviewerNote = 'The answer gives a concrete retry outcome.';
+  const router = fixtureRouter(system => system.startsWith('Verify coaching')
+    ? JSON.stringify({ supported: [{ item: 3, evidence: [{ source: 'candidate', turn: 2, quote: 'cut retries by half' }] }] })
+    : system.includes('repair missing transcript citations') ? '{"evidence":[]}'
+    : JSON.stringify({
+      ...baseEvaluation,
+      interviewer_note: interviewerNote,
+      practice_skills: {
+        correctness: { score: 9, evidence: { turn: 1, quote: 'Tell me about the approach' } },
+        depth: { score: 7, evidence: { turn: 2, quote: 'I compared the options' } },
+      },
+    }));
+  const { evaluation } = await evaluateAnswerWithGemini({
+    role: 'Software Engineer',
+    level: 'mid',
+    questionText: 'Tell me about the approach you chose.',
+    whatGoodLooksLike: 'Grounded reasoning.',
+    turns,
+  }, router);
+  assert.deepEqual(evaluation.practiceSkills, { correctness: null, depth: 7 });
+  assert.equal(evaluation.interviewerNote, interviewerNote);
+  assert.deepEqual(evaluation.scores, { relevance: 8, structure: null, specificity: 9, clarity: null });
+});

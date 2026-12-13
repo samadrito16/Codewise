@@ -15,7 +15,7 @@ process.env.DATABASE_URL = '';
 process.env.ONLINECOMPILER_API_KEY = '';
 process.env.ALLOW_UNSAFE_LOCAL_EXECUTION = 'true';
 process.env.GEMINI_API_KEY = '';
-process.env.ANTHROPIC_API_KEY = '';
+process.env.GROQ_API_KEY = '';
 
 const [
   { db },

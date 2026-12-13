@@ -5,6 +5,8 @@ import HubHeader from '../components/ui/HubHeader';
 import type { LucideIcon } from 'lucide-react';
 import { SpeakerContributions } from '../components/interview/SpeakerContributions';
 import InterviewerPersonaSelector from '../components/interview/InterviewerPersonaSelector';
+import { InterviewProgress, InterviewSkeleton } from '../components/interview/InterviewProgress';
+import { useReducedMotion } from 'motion/react';
 import { getInterviewFormat, INTERVIEW_FORMATS } from '../lib/mockInterviewFormats';
 import { COMPANY_INTERVIEW_SIMULATIONS, type CompanySimulation, getCompanySimulationLabel } from '../lib/companyInterviewSimulations';
 import { getInterviewerPersonaLabel } from '../lib/interview/personas';
@@ -15,6 +17,7 @@ import { useLiveInterview } from '../hooks/useLiveInterview';
 import {
   mockInterviewApi,
   type InterviewFormat,
+  type CampusStage,
   type InterviewSetupSettings,
   type StoredInterviewSession,
   type StoredResumeRecord,
@@ -26,6 +29,12 @@ const DEFAULT_SETTINGS: InterviewSetupSettings = {
   role: 'Software Engineer', level: 'mid', interviewType: 'mixed',
   format: 'panel', companySimulation: 'big_tech_loop', voice: 'Charon',
 };
+
+const CAMPUS_ROUNDS = [
+  { id: 'fundamentals', label: 'Fundamentals' },
+  { id: 'project', label: 'Project' },
+  { id: 'hr', label: 'HR' },
+] as const;
 
 function publicUrl(value: string) {
   if (!value.trim()) return undefined;
@@ -87,14 +96,21 @@ export default function MockInterviewHub() {
     snapshots: Parameters<typeof mockInterviewApi.completeLiveInterview>[2];
     practiceSignals: Parameters<typeof mockInterviewApi.completeLiveInterview>[4];
   }>();
+  const transcriptScrollRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
+  const wasLiveReadyRef = useRef(false);
   const [resumes, setResumes] = useState<StoredResumeRecord[]>([]);
   const [sessions, setSessions] = useState<StoredInterviewSession[]>([]);
+  const [campusStage, setCampusStage] = useState<CampusStage>();
+  const reduceMotion = Boolean(useReducedMotion());
+  const completedCampusRounds = new Set(sessions.filter(session => session.reportSummary && session.status === 'completed').map(session => session.campusStage));
+  const nextCampusRound = CAMPUS_ROUNDS.find(round => !completedCampusRounds.has(round.id));
   const [suggestions, setSuggestions] = useState(DEFAULT_SETTINGS);
   const [overrides, setOverrides] = useState<Partial<InterviewSetupSettings>>({});
   const { role, level, interviewType, format, companySimulation, voice } = { ...suggestions, ...overrides };
   const changeSetting = <K extends keyof InterviewSetupSettings>(key: K, value: InterviewSetupSettings[K]) =>
     setOverrides(previous => ({ ...previous, [key]: value }));
-  const live = useLiveInterview(format === 'panel' || format === 'group_discussion' ? undefined : voice);
+  const live = useLiveInterview(campusStage || format === 'panel' || format === 'group_discussion' ? undefined : voice);
   const camera = useInterviewCamera(live.phase === 'ready');
   const [personaId, setPersonaId] = useState<InterviewerPersonaId>('standard');
   const [practiceSignalsEnabled, setPracticeSignalsEnabled] = useState(false);
@@ -207,18 +223,21 @@ export default function MockInterviewHub() {
     event.preventDefault();
     if (starting || uploading || loading || invalidGithub || invalidProfessional || (hasLinks && !currentInspection) || suggestionStatus === 'pending') return;
     live.primeAudio?.();
+    shouldAutoScrollRef.current = true;
+    wasLiveReadyRef.current = false;
     setError('');
     setStarting(true);
     try {
       const { session, liveContextId } = await mockInterviewApi.prepareLiveInterview({
+        ...(campusStage && { campusStage }),
         resumeId: resumeId || undefined,
         role,
         level,
-        interviewType: format === 'hr' ? 'hr' : interviewType,
-        personaId: format === 'panel' || format === 'group_discussion' ? 'standard' : personaId,
+        interviewType: campusStage ? campusStage === 'hr' ? 'hr' : 'technical' : format === 'hr' ? 'hr' : interviewType,
+        personaId: campusStage || format === 'panel' || format === 'group_discussion' ? 'standard' : personaId,
         practiceSignalsEnabled,
-        format,
-        companySimulation,
+        format: campusStage ? 'panel' : format,
+        companySimulation: campusStage ? 'campus_placement' : companySimulation,
         jobDescription: jobDescription || undefined,
         githubUrl: githubUrl || undefined,
         githubRepoUrl: githubRepoUrl || undefined,
@@ -291,6 +310,7 @@ export default function MockInterviewHub() {
 
   const cancelInterview = () => {
     reportDraft.current = undefined;
+    wasLiveReadyRef.current = false;
     setReportFailed(false);
     camera.stop();
     live.stop();
@@ -308,6 +328,36 @@ export default function MockInterviewHub() {
     }
   };
 
+  useEffect(() => {
+    if (live.phase === 'ready') {
+      wasLiveReadyRef.current = true;
+    }
+  }, [live.phase]);
+
+  useEffect(() => {
+    const el = transcriptScrollRef.current;
+    if (!el || !shouldAutoScrollRef.current) return;
+    el.scrollTop = el.scrollHeight;
+  }, [live.captions]);
+
+  useEffect(() => {
+    if (!activeSessionId || finishing || reportFailed || reportRequest.current || live.captions.length === 0) return;
+    const endedNaturally = Boolean(live.endedByInterviewer) && !live.interviewerSpeaking;
+    const sessionClosedCleanly = wasLiveReadyRef.current && live.phase === 'idle' && !live.error;
+    if (endedNaturally || sessionClosedCleanly) {
+      void finishInterview();
+    }
+  }, [
+    activeSessionId,
+    finishing,
+    reportFailed,
+    live.endedByInterviewer,
+    live.interviewerSpeaking,
+    live.phase,
+    live.error,
+    live.captions.length,
+  ]);
+
   const liveActive = live.phase !== 'idle' || finishing || Boolean(activeSessionId);
   const activeFormat = activeSetup ? getInterviewFormat(activeSetup) : format;
   const activeSimulation = activeSetup?.companySimulation ?? companySimulation;
@@ -323,6 +373,10 @@ export default function MockInterviewHub() {
     : live.candidateSpeaking ? 'Listening to your answer'
     : live.thinking ? `${hostLabel} thinking…`
     : live.muted ? 'Microphone muted' : 'Your turn';
+  const avatarState = showCamera && live.interviewerSpeaking ? 'speaking'
+    : showCamera && live.candidateSpeaking && !live.muted ? 'listening'
+    : showCamera && live.thinking ? 'thinking' : 'idle';
+  const AvatarIcon = { speaking: AudioLines, listening: Mic, thinking: Clock, idle: SimulationIcon }[avatarState];
 
   return (
     <div className={liveActive ? "page-content mx-auto w-full max-w-[1320px] space-y-5 pb-8 pt-2 sm:pt-5" : "w-full space-y-4"}>
@@ -348,8 +402,11 @@ export default function MockInterviewHub() {
         <div className="space-y-4">
           <section aria-labelledby="live-session-title" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-3xl bg-[#241d1b] bg-[radial-gradient(ellipse_at_top_right,#684131_0%,transparent_75%)] p-4 text-[#fff7f1] sm:p-6">
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-[#ffcaad] sm:size-12 sm:rounded-2xl">
-                <SimulationIcon className="size-5 sm:size-6" aria-hidden="true" />
+              <div data-state={avatarState} className={`grid size-9 shrink-0 place-items-center rounded-xl border border-white/20 sm:size-12 sm:rounded-2xl ${{
+                listening: 'bg-emerald-950 text-emerald-200', thinking: 'bg-amber-950 text-amber-200 motion-safe:animate-pulse',
+                speaking: 'bg-indigo-950 text-indigo-200 motion-safe:animate-pulse', idle: 'bg-white/10 text-[#ffcaad]',
+              }[avatarState]}`}>
+                <AvatarIcon className="size-5 sm:size-6" aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#ffcaad]">
@@ -393,6 +450,14 @@ export default function MockInterviewHub() {
                   {liveStatus}
                 </span>
               </header>
+              {avatarState === 'listening' && (
+                <div aria-hidden="true" className="flex h-9 items-center justify-center gap-1 border-b border-[var(--ca-border)]">
+                  {[0.25, 0.4, 0.55, 0.8, 1, 0.75, 0.5, 0.35, 0.2].map((scale, index) => (
+                    <span key={index} className="h-6 w-1 rounded-full bg-emerald-500 motion-safe:transition-transform"
+                      style={{ transform: `scaleY(${reduceMotion ? scale : Math.max(0.12, Math.min(1, live.micLevel * 7) * scale)})` }} />
+                  ))}
+                </div>
+              )}
               {speakers.length > 0 && (
                 <ul aria-label="AI participants" className="flex flex-wrap gap-2 border-b border-[var(--ca-border)] px-4 py-3 sm:px-5">
                   {speakers.map((speaker) => (
@@ -402,8 +467,18 @@ export default function MockInterviewHub() {
                   ))}
                 </ul>
               )}
-              <div tabIndex={0} role="region" aria-label="Transcript messages" className="min-h-48 max-h-[min(420px,55vh)] space-y-5 overflow-y-auto overscroll-contain p-4 focus-visible:outline-offset-[-4px] sm:min-h-80 sm:p-5">
-                {live.captions.length === 0 ? (
+              <div
+                ref={transcriptScrollRef}
+                onScroll={(event) => {
+                  const el = event.currentTarget;
+                  shouldAutoScrollRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;
+                }}
+                tabIndex={0}
+                role="region"
+                aria-label="Transcript messages"
+                className="min-h-48 max-h-[min(420px,55vh)] space-y-5 overflow-y-auto overscroll-contain p-4 focus-visible:outline-offset-[-4px] sm:min-h-80 sm:p-5"
+              >
+                {finishing || live.phase === 'connecting' ? <InterviewSkeleton label={liveStatus} /> : live.captions.length === 0 ? (
                   <div className="flex min-h-36 flex-col items-center justify-center gap-3 py-5 text-center sm:min-h-64">
                     <span className="grid size-11 place-items-center rounded-xl bg-[var(--ca-surface-muted)] text-secondary"><AudioLines size={20} aria-hidden="true" /></span>
                     <p className="text-sm text-secondary">{live.phase === 'idle' ? 'No transcript was recorded.' : 'The transcript will appear when someone speaks.'}</p>
@@ -484,7 +559,7 @@ export default function MockInterviewHub() {
               <button type="button" disabled={finishing} onClick={cancelInterview} className={LIVE_BUTTON}>Cancel</button>
               <button type="button" disabled={finishing || live.phase === 'connecting' || (!reportFailed && !live.captions.length)} onClick={() => void finishInterview()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ca-accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--ca-accent-text)] transition-[filter] hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">
                 {finishing ? <Loader2 className="motion-safe:animate-spin" size={16} aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
-                {finishing ? 'Generating report…' : reportFailed ? 'Retry report' : 'Finish & Generate Report'}
+                {finishing ? 'Generating report…' : reportFailed ? 'Retry report' : 'Finish Interview'}
               </button>
             </div>
           </footer>
@@ -492,6 +567,26 @@ export default function MockInterviewHub() {
       ) : (
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(14rem,1fr)]">
           <form onSubmit={handleStart} className="min-w-0 space-y-4 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 sm:p-5">
+            <section aria-labelledby="campus-drive-heading" className="space-y-3 rounded-xl border border-[var(--ca-border)] p-3">
+              <h2 id="campus-drive-heading" className="text-sm font-semibold text-primary">Campus Drive Week</h2>
+              <p className="text-xs text-secondary">Practice with Mr. Rao’s panel through fundamentals, a project discussion, and HR.</p>
+              {loading ? <InterviewSkeleton label="Loading campus rounds" /> : (
+                <ol className="grid gap-2 sm:grid-cols-3">
+                  {CAMPUS_ROUNDS.map(round => {
+                    const completed = completedCampusRounds.has(round.id);
+                    const available = completed || nextCampusRound?.id === round.id;
+                    return <li key={round.id}>
+                      <button type="button" aria-pressed={campusStage === round.id} disabled={!available || starting}
+                        onClick={() => setCampusStage(previous => previous === round.id ? undefined : round.id)}
+                        className="min-h-11 w-full rounded-lg border border-[var(--ca-border)] p-2 text-left text-sm text-primary aria-pressed:border-[var(--ca-accent-solid)] aria-pressed:bg-[var(--ca-surface-muted)] disabled:opacity-60">
+                        <span className="block font-medium">{round.label}</span>
+                        <span className="text-xs text-muted">{completed ? 'Completed · practice again' : available ? 'Available' : 'Complete the previous round first'}</span>
+                      </button>
+                    </li>;
+                  })}
+                </ol>
+              )}
+            </section>
             <section aria-labelledby="interview-resume-heading">
               <h2 id="interview-resume-heading" className="mb-2 text-sm font-semibold text-primary">Resume</h2>
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-[var(--ca-border-strong)] px-3 py-2">
@@ -553,15 +648,17 @@ export default function MockInterviewHub() {
                     <option value="intern">Intern</option><option value="junior">Junior</option><option value="mid">Mid-Level</option><option value="senior">Senior</option><option value="staff">Staff / Principal</option>
                   </select>
                 </label>
-                {format !== 'hr' && <label className="text-xs font-medium text-secondary">Interview Focus
+                {!campusStage && format !== 'hr' && <label className="text-xs font-medium text-secondary">Interview Focus
                   <select value={interviewType} className={SETUP_FIELD} onChange={event => changeSetting('interviewType', event.target.value as InterviewSetupSettings['interviewType'])}>
                     <option value="mixed">Mixed</option><option value="technical">Technical Deep Dive</option><option value="system_design">System Design</option><option value="behavioral">Behavioral</option>
                   </select>
                 </label>}
               </div>
+              {!campusStage && <>
               <SetupChoices label="Company-style simulation" name="companySimulation" value={companySimulation} options={COMPANY_INTERVIEW_SIMULATIONS} summaries={SIMULATION_SUMMARIES} icons={SIMULATION_ICONS} onChange={value => changeSetting('companySimulation', value)} />
               <SetupChoices label="Interview format" name="interviewFormat" value={format} options={INTERVIEW_FORMATS} summaries={FORMAT_SUMMARIES} icons={FORMAT_ICONS} onChange={value => changeSetting('format', value)} />
               {format !== 'panel' && format !== 'group_discussion' && <InterviewerPersonaSelector value={personaId} onChange={setPersonaId} compact />}
+              </>}
             </section>
 
             <fieldset className="min-w-0 space-y-2">
@@ -570,7 +667,7 @@ export default function MockInterviewHub() {
                 <label className="text-xs font-medium text-secondary">Job description (optional)
                   <textarea value={jobDescription} maxLength={8000} onChange={event => setJobDescription(event.target.value)} rows={2} className={SETUP_FIELD} />
                 </label>
-                {format !== 'panel' && format !== 'group_discussion' && <label className="text-xs font-medium text-secondary">Interviewer voice
+                {!campusStage && format !== 'panel' && format !== 'group_discussion' && <label className="text-xs font-medium text-secondary">Interviewer voice
                   <select value={voice} onChange={event => changeSetting('voice', event.target.value)} className={SETUP_FIELD}>
                     <option value="Charon">Charon</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option>
                   </select>
@@ -586,15 +683,18 @@ export default function MockInterviewHub() {
 
             <div className="sticky bottom-0 z-10 flex justify-end border-t border-[var(--ca-border)] bg-[var(--ca-surface)] py-2">
               <button type="submit" disabled={starting || uploading || loading || invalidGithub || invalidProfessional || (hasLinks && !currentInspection) || suggestionStatus === 'pending'} className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-60">
-                {starting ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Start Live Mock Interview
+                {starting ? <Loader2 size={16} className="motion-safe:animate-spin" /> : <Play size={16} />}
+                {campusStage ? `Start ${CAMPUS_ROUNDS.find(round => round.id === campusStage)?.label} round` : 'Start Interview'}
               </button>
             </div>
           </form>
 
-          <div className="min-w-0 self-start rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3 lg:sticky lg:top-20">
+          <aside className="min-w-0 self-start space-y-4">
+          {loading ? <InterviewSkeleton label="Loading practice progress" /> : <InterviewProgress sessions={sessions} reduceMotion={reduceMotion} />}
+          <div className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3">
             <div className="flex items-center gap-2"><History size={18} /><h2 className="text-base font-semibold text-primary">Past Sessions & Reports</h2></div>
             <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
-            {loading ? <p className="text-xs text-muted">Loading sessions...</p> : sessions.length === 0 ? <p className="text-xs text-muted">No live mock interviews yet.</p> : sessions.map((session) => (
+            {loading ? <InterviewSkeleton label="Loading sessions" /> : sessions.length === 0 ? <p className="text-xs text-muted">No live mock interviews yet.</p> : sessions.map((session) => (
               <div key={session.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-2.5">
                 <div className="min-w-0">
                   <div className="truncate text-xs font-semibold text-primary">{session.role}</div>
@@ -615,6 +715,7 @@ export default function MockInterviewHub() {
             ))}
             </div>
           </div>
+          </aside>
         </div>
       )}
     </div>

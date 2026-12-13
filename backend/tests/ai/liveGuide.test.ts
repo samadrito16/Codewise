@@ -117,7 +117,7 @@ test('the canonical plan works without any text provider and favors role and job
     async generate() { throw new Error('Unconfigured providers must not receive a request'); },
   });
   const result = await generateLiveMockInterviewGuide(options, new ModelRouter({
-    gemini: disabledProvider('gemini'), anthropic: disabledProvider('anthropic'),
+    gemini: disabledProvider('gemini'), groq: disabledProvider('groq'),
   }));
   assert.equal(result.metrics, null);
   assert.equal(result.guide.questions.length, 8);

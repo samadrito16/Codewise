@@ -19,7 +19,17 @@ import {
   maskSecretsAndPii,
   runOutputGate,
 } from './gates.js';
-import { defaultModelRouter, ModelRouter, selectReasoningEffort, selectTierForRequest } from './providers/router.js';
+import {
+  clampReasoningEffortForModel,
+  defaultModelRouter,
+  ModelRouter,
+  resolveChatModelSelection,
+  selectReasoningEffort,
+  selectTierForRequest,
+  type AiChatModelId,
+} from './providers/router.js';
+import type { ReasoningEffort } from './providers/types.js';
+import { AppError } from '../../middleware/errorHandler.js';
 import { currentBillingPeriodStart, getAiRepository, type AiRepository } from './repository.js';
 import { loadServerFacts } from './serverFacts.js';
 import { resolveLocale } from './languages.js';
@@ -57,6 +67,9 @@ export interface AiPipelineInput {
   logs?: string;
   failureSignature?: string;
   repoSlices?: string;
+  model?: AiChatModelId;
+  deeperReasoning?: boolean;
+  reasoningEffort?: ReasoningEffort;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   signal?: AbortSignal;
   onDelta?: (chunk: string) => void;
@@ -81,6 +94,7 @@ export interface AiPipelineResult {
   ruleIds: AiRuleId[];
   policyVersion: string;
   usageId?: string;
+  model?: string;
   credits?: {
     limit: number;
     used: number;
@@ -241,6 +255,14 @@ export async function executeAiRequest(
       ruleIds: ['N2'],
       policyVersion: facts.policyVersion,
     };
+  }
+
+  if ((input.reasoningEffort || input.deeperReasoning) && (!facts.isAuthenticated || facts.userPlan === 'free')) {
+    throw new AppError(
+      'Reasoning depth selection is available on Pro and Premium plans.',
+      403,
+      'PLAN_UPGRADE_REQUIRED',
+    );
   }
 
   const studio = getStudioChallenge(facts.problemId);
@@ -483,6 +505,9 @@ export async function executeAiRequest(
     facts.mode === 'debrief' ? [input.contestId, input.roundId] : null,
     studio ? [studio.entry.id, input.studioTask, input.drillLine, proposesEdits ? workspace : null,
       studio.owner === 'review' && proposesEdits ? studio.entry.suite : null] : null,
+    input.model ?? 'auto',
+    Boolean(input.deeperReasoning),
+    input.reasoningEffort ?? null,
   ])).digest('hex');
   const key = computeExactCacheKey({
     facts,
@@ -695,7 +720,8 @@ export async function executeAiRequest(
       const conceptQuestion = maskedPrompt.maskedText.trim();
       const semanticEligible = facts.mode === 'concept' && !facts.problemId && !maskedSecrets.length
         && !input.code && !input.logs && !input.repoSlices && !input.failureSignature && !input.files?.length
-        && !history.length && canShareConceptQuestion(conceptQuestion);
+        && !history.length && !input.reasoningEffort && !input.deeperReasoning && (!input.model || input.model === 'auto')
+        && canShareConceptQuestion(conceptQuestion);
       const semanticVersion = conceptCacheVersion(facts.policyVersion);
       let embedding: number[] | undefined;
       if (semanticEligible) {
@@ -751,14 +777,38 @@ export async function executeAiRequest(
       let streamedLive = false;
       async function generate(nextTier: typeof tier, retry?: string) {
         const allowTokenStream = canStreamLive && !retry;
+        const requestedChatModel = facts.mode === 'concept' ? (input.model ?? 'auto') : undefined;
+        const autoOrExplicit = requestedChatModel
+          ? resolveChatModelSelection({
+              requestedModel: requestedChatModel,
+              prompt: maskedPrompt.maskedText,
+              codeLength: maskedCode.maskedText.length,
+              historyLength: history.length,
+              deeperReasoning: Boolean(input.deeperReasoning),
+              reasoningEffort: input.reasoningEffort,
+              hasGemini: router.isProviderConfigured('gemini'),
+              hasGroq: router.isProviderConfigured('groq'),
+            })
+          : undefined;
+        const rawEffort =
+          !facts.isAuthenticated || facts.userPlan === 'free'
+            ? selectReasoningEffort(facts.mode, nextTier)
+            : requestedChatModel === 'auto'
+            ? (autoOrExplicit?.reasoningEffort ?? selectReasoningEffort(facts.mode, nextTier))
+            : input.reasoningEffort ?? selectReasoningEffort(facts.mode, nextTier);
+        const effectiveReasoningEffort = requestedChatModel
+          ? (clampReasoningEffortForModel(requestedChatModel, rawEffort) ?? rawEffort)
+          : rawEffort;
         const generation = await router.generateWithFailover({
-          tier: nextTier,
+          tier: autoOrExplicit?.tier ?? nextTier,
+          providerOverride: autoOrExplicit?.provider,
+          modelOverride: autoOrExplicit?.modelOverride,
           systemStaticPrefix: built.systemStaticPrefix,
           problemStaticContext: built.problemStaticContext,
-          cacheSystemPrefix: cacheWorkspacePrefix,
+          cacheSystemPrefix: cacheWorkspacePrefix && autoOrExplicit?.provider !== 'groq',
           dynamicMessages: retry ? [...messages, { role: 'user', content: retry }] : messages,
           maxOutputTokens: MODE_MAX_OUTPUT_TOKENS[facts.mode] ?? 450,
-          reasoningEffort: selectReasoningEffort(facts.mode, nextTier),
+          reasoningEffort: effectiveReasoningEffort,
           jsonSchema: workspaceFix || editorPatch ? FIX_RESPONSE_SCHEMA : proposesEdits ? STUDIO_ANSWER_SCHEMA : undefined,
           signal: input.signal,
           onToken: allowTokenStream
@@ -770,7 +820,7 @@ export async function executeAiRequest(
                 }
               }
             : undefined,
-        });
+        }, { singleProvider: Boolean(requestedChatModel && requestedChatModel !== 'auto') });
         for (const metric of Object.keys(totals) as Array<keyof typeof totals>) totals[metric] += generation[metric];
         lastGeneration = generation;
         return generation;
@@ -946,6 +996,7 @@ export async function executeAiRequest(
         ruleIds: ruleList,
         policyVersion: facts.policyVersion,
         usageId: usage.id,
+        model: genResult.model,
         credits: {
           limit: reservation.limit,
           used: reservation.used,

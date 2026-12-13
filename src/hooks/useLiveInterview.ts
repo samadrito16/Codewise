@@ -40,6 +40,7 @@ type ServerEvent =
   | { type: 'speech_end'; id: number; timestamp?: number; endSilenceMs?: number }
   | { type: 'turn_complete'; timestamp?: number }
   | { type: 'interaction_status'; status: 'IN_PROGRESS' | 'IDLE' }
+  | { type: 'interview_ended' }
   | { type: 'interrupted' | 'utterance_complete' };
 
 interface InterviewConnection {
@@ -71,6 +72,7 @@ export function useLiveInterview(voice?: string) {
   const [candidateSpeaking, setCandidateSpeaking] = useState(false);
   const [billing, setBilling] = useState<Billing>();
   const [expiresAt, setExpiresAt] = useState<number>();
+  const [endedByInterviewer, setEndedByInterviewer] = useState(false);
   const [error, setError] = useState('');
 
   const connection = useRef<InterviewConnection>();
@@ -112,6 +114,7 @@ export function useLiveInterview(voice?: string) {
     setThinking(false);
     setInterviewerSpeaking(false);
     setCandidateSpeaking(false);
+    setEndedByInterviewer(false);
     activeCaptionIds.current = {};
     activeUserServerCaptionId.current = undefined;
     lastAssistantCaptionId.current = undefined;
@@ -157,6 +160,7 @@ export function useLiveInterview(voice?: string) {
   ) => {
     if (connection.current) return;
     setError('');
+    setEndedByInterviewer(false);
     if (timingSessionId.current !== _sessionId) {
       timingSessionId.current = _sessionId;
       speechTimingByServerId.current.clear();
@@ -384,6 +388,7 @@ export function useLiveInterview(voice?: string) {
             active.estimatedSpeechEnd = Math.max(0, performance.now() - message.endSilenceMs);
           }
           setCandidateSpeaking(false);
+          setThinking(true);
           if (active.practiceSignalsEnabled && message.timestamp !== undefined) {
             const timing = speechTimingByServerId.current.get(message.id) ?? {};
             speechTimingByServerId.current.set(message.id, { ...timing, speechEndedAt: message.timestamp });
@@ -409,6 +414,8 @@ export function useLiveInterview(voice?: string) {
           setThinking(false);
         } else if (message.type === 'interaction_status') {
           setThinking(message.status === 'IN_PROGRESS');
+        } else if (message.type === 'interview_ended') {
+          setEndedByInterviewer(true);
         } else if (message.type === 'error') {
           setError(message.message);
         }
@@ -485,6 +492,7 @@ export function useLiveInterview(voice?: string) {
     candidateSpeaking,
     billing,
     expiresAt,
+    endedByInterviewer,
     error,
     primeAudio,
     start,

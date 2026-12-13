@@ -5,12 +5,21 @@ export interface FontOption {
   description: string;
   fontFamily: string;
   previewSample: string;
-  provider: 'google' | 'system';
+  provider: 'google' | 'system' | 'local';
 }
 
-export const defaultFontId = 'inter';
+export const defaultFontId = 'anthropic-sans';
 
 export const fontOptions: FontOption[] = [
+  {
+    id: 'anthropic-sans',
+    name: 'Anthropic Sans',
+    category: 'Editorial Sans',
+    description: 'Warm, crisp variable humanist sans-serif used as the default interface typeface',
+    fontFamily: "'AnthropicSans', 'Inter', ui-sans-serif, system-ui, sans-serif",
+    previewSample: 'O(n log n) · 42 test cases passed in 18 ms',
+    provider: 'local',
+  },
   {
     id: 'inter',
     name: 'Inter',

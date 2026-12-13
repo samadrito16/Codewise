@@ -37,8 +37,8 @@ export class GeminiProvider implements AiProvider {
     return this.client;
   }
 
-  private resolveModels(tier: ModelTier): string[] {
-    const primary = config.ai.models.gemini[tier];
+  private resolveModels(tier: ModelTier, modelOverride?: string): string[] {
+    const primary = modelOverride || config.ai.models.gemini[tier];
     const fallbacks = tier === 'frontier'
       ? ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
       : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
@@ -88,7 +88,7 @@ export class GeminiProvider implements AiProvider {
 
   public async generate(params: GenerateParams): Promise<GenerateResult> {
     const client = this.getClient();
-    const resolvedCandidates = this.resolveModels(params.tier);
+    const resolvedCandidates = this.resolveModels(params.tier, params.modelOverride);
     const maxModelAttempts = Number.isSafeInteger(params.maxModelAttempts) && (params.maxModelAttempts ?? 0) > 0
       ? params.maxModelAttempts!
       : resolvedCandidates.length;
@@ -105,7 +105,9 @@ export class GeminiProvider implements AiProvider {
     }));
 
     const thinkingBudget =
-      params.reasoningEffort === 'high' ? 2048 : params.reasoningEffort === 'medium' ? 512 : 0;
+      params.reasoningEffort === 'xhigh' ? 4096
+        : params.reasoningEffort === 'high' ? 2048
+        : params.reasoningEffort === 'medium' ? 512 : 0;
 
     const systemInstruction = systemParts.join('\n\n');
 
@@ -124,13 +126,16 @@ export class GeminiProvider implements AiProvider {
         stopSequences: params.stopSequences,
       };
 
-      if (/^(?:models\/)?gemini-3[.-]/.test(model)) {
+      if (/^(?:models\/)?gemini-(?:3|4)[.-]/.test(model)) {
+        const isGemini4 = /^(?:models\/)?gemini-4[.-]/.test(model);
         const thinkingLevel = params.reasoningEffort === 'minimal' && !model.includes('pro') ? ThinkingLevel.MINIMAL
+          : params.reasoningEffort === 'xhigh' ? (isGemini4 ? ThinkingLevel.XHIGH : ThinkingLevel.HIGH)
           : params.reasoningEffort === 'high' ? ThinkingLevel.HIGH
           : params.reasoningEffort === 'medium' && !model.includes('3.1-pro') ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
         generationConfig.thinkingConfig = { thinkingLevel };
-        // Gemini 3 draws reasoning tokens and visible output from the same output budget.
-        const reasoningAllowance = thinkingLevel === ThinkingLevel.HIGH ? 3072
+        // Gemini 3/4 draws reasoning tokens and visible output from the same output budget.
+        const reasoningAllowance = thinkingLevel === ThinkingLevel.XHIGH ? 4096
+          : thinkingLevel === ThinkingLevel.HIGH ? 3072
           : thinkingLevel === ThinkingLevel.MEDIUM ? 1536 : thinkingLevel === ThinkingLevel.MINIMAL ? 0 : 512;
         generationConfig.maxOutputTokens = params.maxOutputTokens + reasoningAllowance;
       } else if (!model.includes('lite') || params.reasoningEffort === 'minimal') {

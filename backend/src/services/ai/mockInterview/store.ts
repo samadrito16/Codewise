@@ -58,6 +58,7 @@ export interface StoredInterviewSession {
   interviewType: InterviewType;
   personaId?: InterviewerPersonaId;
   practiceSignalsEnabled?: boolean;
+  campusStage?: 'fundamentals' | 'project' | 'hr';
   format?: InterviewFormat;
   companySimulation?: CompanySimulation;
   speakers?: InterviewSpeaker[];
@@ -705,7 +706,7 @@ export class MockInterviewStore {
 
   public async listSessions(userId: string): Promise<Array<StoredInterviewSession & {
     messageCount: number;
-    reportSummary: { overallScore: number | null; hireSignal: FinalReport['hire_signal'] } | null;
+    reportSummary: { overallScore: number | null; hireSignal: FinalReport['hire_signal']; skills: Record<string, number | null> } | null;
   }>> {
     return this.withLock(async () => {
       const userSessions = this.store.sessions.filter((s) => s.userId === userId);
@@ -713,11 +714,24 @@ export class MockInterviewStore {
         const messageCount = this.store.messages.filter((m) => m.sessionId === s.id).length;
         const storedReport = this.store.reports.find((r) => r.sessionId === s.id && r.userId === userId);
         const report = storedReport && toTenPointReport(storedReport);
+        const answers = report?.overall.coaching_verified
+          ? this.store.evaluations.filter((item) => item.sessionId === s.id).map((item) => item.evaluation)
+          : [];
+        const average = (values: Array<number | null | undefined>) => {
+          const scored = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+          return scored.length ? scored.reduce((sum, value) => sum + value, 0) / scored.length : null;
+        };
         return {
           ...s,
           messageCount,
           reportSummary: report
-            ? { overallScore: report.overall.overall_score, hireSignal: report.overall.hire_signal }
+            ? { overallScore: report.overall.overall_score, hireSignal: report.overall.hire_signal, skills: {
+              correctness: average(answers.map((answer) => answer.practiceSkills?.correctness)),
+              depth: average(answers.map((answer) => answer.practiceSkills?.depth)),
+              specificity: average(answers.map((answer) => answer.scores.specificity)),
+              clarity: average(answers.map((answer) => answer.scores.clarity)),
+              structure: average(answers.map((answer) => answer.scores.structure)),
+            } }
             : null,
         };
       });

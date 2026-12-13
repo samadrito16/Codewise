@@ -34,6 +34,8 @@
           var font = readPreference('font');
           if (font) {
             document.documentElement.setAttribute('data-font', font);
+          } else {
+            document.documentElement.setAttribute('data-font', 'anthropic-sans');
           }
 
           var fontSize = readPreference('font-size');
@@ -46,6 +48,7 @@
     <link rel="icon" type="image/svg+xml" href="/brand/codewise-mark.svg" />
     <link rel="apple-touch-icon" type="image/svg+xml" href="/brand/codewise-mark.svg" />
     <meta property="og:image" content="/brand/codewise-wordmark.svg" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/AnthropicSans-Romans.woff2" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />

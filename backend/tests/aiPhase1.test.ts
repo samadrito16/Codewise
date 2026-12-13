@@ -12,9 +12,9 @@ process.env.AI_STORE_PATH = join(tempDir, 'ai_store.json');
 process.env.DATABASE_URL = '';
 process.env.ONLINECOMPILER_API_KEY = '';
 process.env.GEMINI_API_KEY = '';
-process.env.ANTHROPIC_API_KEY = '';
+process.env.GROQ_API_KEY = '';
 process.env.AI_PRIMARY_PROVIDER = 'gemini';
-process.env.AI_FALLBACK_PROVIDER = 'anthropic';
+process.env.AI_FALLBACK_PROVIDER = 'groq';
 
 const [
   { db },
@@ -126,8 +126,8 @@ try {
         throw new Error('Transient Gemini 503');
       },
     },
-    anthropic: {
-      name: 'anthropic',
+    groq: {
+      name: 'groq',
       isConfigured: () => true,
       async generate(params) {
         providerCalls++;
@@ -135,8 +135,8 @@ try {
         params.onToken?.(reply);
         return {
           text: reply,
-          provider: 'anthropic',
-          model: 'claude-sonnet-4-5',
+          provider: 'groq',
+          model: 'openai/gpt-oss-120b',
           tier: params.tier,
           inputTokens: 500,
           cachedInputTokens: 350,
@@ -251,7 +251,7 @@ try {
   // 5. Vendor error refunds credits cleanly
   const failingRouter = new ModelRouter({
     gemini: { name: 'gemini', isConfigured: () => true, async generate() { throw new Error('down'); } },
-    anthropic: { name: 'anthropic', isConfigured: () => true, async generate() { throw new Error('down'); } },
+    groq: { name: 'groq', isConfigured: () => true, async generate() { throw new Error('down'); } },
   });
   const period = currentBillingPeriodStart();
   const usedBeforeFail = (await repo.getQuota(publicUser.id, period, 300)).creditsUsed;

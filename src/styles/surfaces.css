@@ -1186,6 +1186,25 @@ html.dark .apple-switch[aria-checked="true"] .apple-switch-thumb {
   cursor: not-allowed;
 }
 
+/* Reasoning Effort Slider Thumb & Track Contrast */
+.ca-reasoning-track {
+  background: color-mix(in srgb, var(--ca-text) 16%, var(--ca-surface-muted));
+  box-shadow: inset 0 0 0 1px var(--ca-border-strong);
+}
+html.dark .ca-reasoning-track {
+  background: color-mix(in srgb, var(--ca-text) 13%, var(--ca-surface-muted));
+}
+.ca-reasoning-thumb {
+  background: #ffffff;
+  border-color: color-mix(in srgb, var(--ca-text) 28%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+html.dark .ca-reasoning-thumb {
+  background: #f4f2ee;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
 /* Nova Surface & Density Overrides */
 html[data-palette='nova'] :is(h1, h2, h3, h4, h5, h6, [role='heading']) {
   font-family: var(--ca-font-display);

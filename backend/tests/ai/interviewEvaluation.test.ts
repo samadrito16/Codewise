@@ -57,7 +57,7 @@ test('live interviewer prompt retains the three judge targets and avoids stock r
     'services/ai/mockInterview/liveGuide.ts',
     'services/ai/providers/router.ts',
     'services/ai/providers/geminiProvider.ts',
-    'services/ai/providers/anthropicProvider.ts',
+    'services/ai/providers/groqProvider.ts',
     'config.ts',
   ];
   const fingerprints = Object.fromEntries(await Promise.all(trackedFiles.map(async path => {

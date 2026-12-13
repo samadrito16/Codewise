@@ -5,7 +5,7 @@ export interface AiMessage {
   content: string;
 }
 
-export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
+export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
 
 export interface GenerateParams {
   tier: ModelTier;
@@ -20,6 +20,8 @@ export interface GenerateParams {
   stopSequences?: string[];
   /** Caps provider-specific model retries for latency-sensitive requests such as autocomplete. */
   maxModelAttempts?: number;
+  modelOverride?: string;
+  providerOverride?: AiProviderName;
   signal?: AbortSignal;
   onToken?: (chunk: string) => void;
 }
@@ -63,10 +65,10 @@ const MODEL_RATES: Record<string, TokenRatesUsdPerMillion> = {
   'gemini-3.7-flash': { input: 1.5, cachedRead: 0.15, output: 7.5 },
   'gemini-3.8-flash': { input: 1.5, cachedRead: 0.15, output: 7.5 },
   'gemini-3.8-flash-lite-tts': { input: 1.0, cachedRead: 0.1, output: 12.0 },
-  // Anthropic family
-  'claude-haiku-4-5': { input: 0.8, cachedRead: 0.08, output: 4.0 },
-  'claude-sonnet-4-5': { input: 3.0, cachedRead: 0.3, output: 15.0 },
-  'claude-opus-4-5': { input: 15.0, cachedRead: 1.5, output: 75.0 },
+  'gemini-4-hydrogen': { input: 2.0, cachedRead: 0.2, output: 12.0 },
+  // Groq GPT-OSS family
+  'openai/gpt-oss-20b': { input: 0.075, cachedRead: 0.075, output: 0.30 },
+  'openai/gpt-oss-120b': { input: 0.15, cachedRead: 0.15, output: 0.60 },
 };
 
 export function calculateCostMicroUsd(

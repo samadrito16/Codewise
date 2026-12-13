@@ -34,9 +34,9 @@ export const COMPANY_SIMULATION_DETAILS: Record<CompanySimulation, { label: stri
   },
 };
 
-export function getInterviewSpeakers(format: InterviewFormat, panelSize: 2 | 3 = 3): InterviewSpeaker[] {
+export function getInterviewSpeakers(format: InterviewFormat, panelSize: 2 | 3 = 3, campus = false): InterviewSpeaker[] {
   if (format === 'panel') return [
-    { name: 'Maya', role: 'Hiring manager' },
+    { name: campus ? 'Mr. Rao' : 'Maya', role: 'Hiring manager' },
     { name: 'Jordan', role: 'Role specialist' },
     { name: 'Sam', role: 'Cross-functional partner' },
   ].slice(0, panelSize);

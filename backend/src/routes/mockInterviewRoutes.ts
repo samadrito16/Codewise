@@ -130,6 +130,7 @@ const profileInspectSchema = z.object({
 });
 
 const livePrepareSchema = z.object({
+  campusStage: z.enum(['fundamentals', 'project', 'hr']).optional(),
   resumeId: z.string().uuid().optional(),
   role: z.string().trim().min(2).max(100),
   level: z.enum(['intern', 'junior', 'mid', 'senior', 'staff']),
@@ -149,6 +150,9 @@ const livePrepareSchema = z.object({
   linkedinSummary: z.unknown().optional(),
 }).superRefine((body, context) => {
   const format = body.format ?? (body.interviewType === 'hr' ? 'hr' : 'one_on_one');
+  if (body.campusStage && (format !== 'panel' || body.companySimulation !== 'campus_placement')) {
+    context.addIssue({ code: 'custom', path: ['campusStage'], message: 'Campus rounds require the campus placement panel.' });
+  }
   if ((format === 'panel' || format === 'group_discussion') && body.personaId !== 'standard') {
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -656,6 +660,16 @@ export function createMockInterviewRouter(deps?: {
         throw new AppError('New mock interviews are temporarily paused.', 503, 'MOCK_INTERVIEWS_PAUSED');
       }
       const body = livePrepareSchema.parse(req.body);
+      if (body.campusStage && body.campusStage !== 'fundamentals') {
+        const prerequisites = body.campusStage === 'project'
+          ? ['fundamentals'] as const
+          : ['fundamentals', 'project'] as const;
+        const sessions = await store.listSessions(req.user!.id);
+        if (!prerequisites.every(stage => sessions.some(session =>
+          session.campusStage === stage && session.status === 'completed' && session.reportSummary))) {
+          throw new AppError('Complete the earlier Campus Drive Week rounds first.', 409, 'CAMPUS_ROUND_LOCKED');
+        }
+      }
       const repo = getRepo();
       const policyVersion = await assertAiAvailable(repo, router, false);
       const quota = await store.reserveDailyLimit(
@@ -697,7 +711,7 @@ export function createMockInterviewRouter(deps?: {
       const format = body.format ?? (body.interviewType === 'hr' ? 'hr' : 'one_on_one');
       const focus = format === 'hr' ? 'hr' : body.interviewType;
       const panelSize = body.panelSize ?? recommendPanelSize(body.role, body.level);
-      const speakers = getInterviewSpeakers(format, panelSize);
+      const speakers = getInterviewSpeakers(format, panelSize, Boolean(body.campusStage));
       const { guide: interviewGuide, metrics: guideMetrics } = await generateLiveMockInterviewGuide({
         role: body.role,
         level: body.level,
@@ -712,6 +726,7 @@ export function createMockInterviewRouter(deps?: {
         community,
       }, router);
       const prompt = buildLiveMockInterviewSystemPrompt({
+        campusStage: body.campusStage,
         role: body.role,
         level: body.level,
         interviewType: focus,
@@ -767,6 +782,7 @@ export function createMockInterviewRouter(deps?: {
         practiceSignalsEnabled: body.practiceSignalsEnabled,
         format,
         companySimulation: body.companySimulation,
+        campusStage: body.campusStage,
         speakers,
         lengthPreset: 'full_loop',
         jobDescription: maskedJd ?? null,

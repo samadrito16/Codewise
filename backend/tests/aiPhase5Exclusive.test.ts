@@ -12,7 +12,7 @@ process.env.AI_STORE_PATH = join(tempDir, 'ai_store.json');
 process.env.DATABASE_URL = '';
 process.env.ONLINECOMPILER_API_KEY = '';
 process.env.GEMINI_API_KEY = '';
-process.env.ANTHROPIC_API_KEY = '';
+process.env.GROQ_API_KEY = '';
 
 const [
   { db },

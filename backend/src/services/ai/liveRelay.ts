@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
-import { ActivityHandling, EndSensitivity, GoogleGenAI, InteractionStatus, MediaModality, Modality, ThinkingLevel, VoiceActivityType, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
+import { ActivityHandling, Behavior, EndSensitivity, GoogleGenAI, InteractionStatus, MediaModality, Modality, ThinkingLevel, VoiceActivityType, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
 import WebSocket, { WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { CONSTITUTION_LIVE_PROMPT } from '../../ai/constitution.js';
@@ -17,7 +17,7 @@ import { buildSanitizedProblemBrief } from './pipeline.js';
 import { buildResumeInterviewInstructions } from './interviewResume.js';
 import { isActiveCodingRoundProblem } from './liveAccess.js';
 import { findCatalogProblem } from '../../data/questionCatalog.js';
-import { calculateCostMicroUsd } from './providers/types.js';
+import { calculateCostMicroUsd, type ReasoningEffort } from './providers/types.js';
 import { loadServerFacts } from './serverFacts.js';
 import type { ServerFacts } from './types.js';
 import { authorizeEditorAction, editorToolDeclarations, parseEditorTool, standaloneEditorPolicy, validateEditorAction } from './editorAgent.js';
@@ -32,6 +32,12 @@ const MAX_BUFFER_BYTES = 1024 * 1024;
 const CODING_CONTEXT_MIN_INTERVAL_MS = 500;
 const MEDIA_BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const DEEPER_REASONING_LEVEL = ThinkingLevel.MEDIUM;
+const REASONING_TO_THINKING_LEVEL: Record<Exclude<ReasoningEffort, 'xhigh'>, ThinkingLevel> = {
+  minimal: ThinkingLevel.MINIMAL,
+  low: ThinkingLevel.LOW,
+  medium: ThinkingLevel.MEDIUM,
+  high: ThinkingLevel.HIGH,
+};
 const editorRevision = z.string().regex(/^[a-z0-9-]{1,80}$/);
 const GEMINI_4_LIVE_TEXT_OUTPUT_RATE = 4.5;
 const GEMINI_4_LIVE_INPUT_RATES: Partial<Record<MediaModality, number>> = {
@@ -210,9 +216,18 @@ async function openLiveRelay(ws: WebSocket, {
   let panelTtsAbort: AbortController | undefined;
   let panelSpeechGeneration = 0;
   const model = config.ai.models.gemini.live;
-  const deeperReasoning = request.deeperReasoning === true;
+  const reasoningRequested = Boolean(request.deeperReasoning || request.reasoningEffort);
+  const requestedEffort: Exclude<ReasoningEffort, 'xhigh'> | undefined =
+    request.reasoningEffort === 'xhigh' ? 'high' : request.reasoningEffort;
+  const thinkingLevel = requestedEffort
+    ? REASONING_TO_THINKING_LEVEL[requestedEffort]
+    : request.deeperReasoning ? DEEPER_REASONING_LEVEL : undefined;
+  const backgroundReasoning = reasoningRequested && thinkingLevel !== ThinkingLevel.MINIMAL;
   const codingInterview = request.codingInterview;
   const editorTools = request.editor === true && !request.problemId && !request.debriefScope && !request.interview;
+  const liveEditorToolDeclarations = backgroundReasoning
+    ? editorToolDeclarations.map(declaration => ({ ...declaration, behavior: Behavior.NON_BLOCKING }))
+    : editorToolDeclarations;
   const sessionId = randomUUID();
   const pendingEditorTools = new Map<string, { providerId: string; name: string; timer: NodeJS.Timeout }>();
   const setupTimer = setTimeout(() => providerDisconnected('setup timeout'), 20_000);
@@ -375,12 +390,15 @@ async function openLiveRelay(ws: WebSocket, {
     let backchannelPromptQueued = false;
     let replyInterrupted = false;
     let awaitingInterviewReply = false;
+    let interviewEndedByAi = false;
+    const END_INTERVIEW_RE = /\s*\[END_INTERVIEW\]\s*/gi;
 
     const isVoiceInterview = Boolean(request.mockInterview || codingInterview);
     const turnDetector = request.mockInterview ? new InterviewTurnDetector() : undefined;
     let playbackUntil = 0;
     const sendAudio = (data: string, caption?: string) => {
-      const durationMs = Buffer.byteLength(data, 'base64') / 48;
+      // 24kHz 16-bit mono PCM is 48 bytes/ms; base64 is 4/3x larger (64 chars/ms).
+      const durationMs = Buffer.byteLength(data, 'base64') / 64;
       playbackUntil = Math.max(playbackUntil, performance.now()) + durationMs;
       send({ type: 'audio', data, ...(caption && { caption }) });
     };
@@ -430,11 +448,15 @@ async function openLiveRelay(ws: WebSocket, {
       pendingCodingAudio = [];
       send({ type: 'turn_complete', ...(practiceSignalsEnabled
         ? { timestamp: Date.now() } : {}) });
+      if (interviewEndedByAi) {
+        interviewEndedByAi = false;
+        send({ type: 'interview_ended' });
+      }
     }
 
     function cancelPanelSpeech() {
       if (!multiVoiceInterview) return false;
-      const hadPendingSpeech = Boolean(panelTtsAbort || caption.trim());
+      const hadPendingSpeech = Boolean(panelTtsAbort || playbackUntil > performance.now());
       panelSpeechGeneration++;
       panelTtsAbort?.abort();
       panelTtsAbort = undefined;
@@ -638,10 +660,10 @@ async function openLiveRelay(ws: WebSocket, {
         backchannelTimer = undefined;
         candidateAnswerSpeechMs += answerDurationMs;
         if (exceedsLongAnswerThreshold(answerDurationMs)) queueLongAnswerRedirect();
-        else if (candidateAnswerSpeechMs >= BACKCHANNEL_THRESHOLD_MS) queueLongAnswerBackchannel();
         speechInProgress = false;
         candidateSpeechStartedAt = undefined;
         speechEnded = true;
+        replyInterrupted = false;
         if (localBoundary) awaitingInterviewReply = true;
         send({ type: 'speech_end', id: speechId,
           ...(localBoundary && { endSilenceMs: localBoundary.endSilenceMs ?? 0 }),
@@ -706,7 +728,11 @@ async function openLiveRelay(ws: WebSocket, {
       if (!content.interrupted && !suppressResponse && !(turnDetector && speechInProgress) && !contextUpdating && sessionMeter.canForwardMedia()) {
         const output = content.outputTranscription;
         if (output?.text) {
-          caption = (caption + output.text).slice(-4096);
+          const hasEndToken = END_INTERVIEW_RE.test(output.text);
+          END_INTERVIEW_RE.lastIndex = 0;
+          if (hasEndToken) interviewEndedByAi = true;
+          const cleanOutputText = output.text.replace(END_INTERVIEW_RE, hasEndToken ? ' ' : '');
+          caption = (caption + cleanOutputText).slice(-4096);
           if (!guardOutput(caption).ok) {
             suppressResponse = true;
             codingOutputApproved = false;
@@ -730,8 +756,8 @@ async function openLiveRelay(ws: WebSocket, {
             if (multiVoiceInterview) {
               // Panel captions are emitted one speech segment at a time when its audio is ready.
               queuePanelSentences(Boolean(output.finished));
-            } else {
-              send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(output.text).maskedText, finished: output.finished });
+            } else if (cleanOutputText || output.finished) {
+              send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(cleanOutputText).maskedText, finished: output.finished });
             }
           }
         }
@@ -750,10 +776,10 @@ async function openLiveRelay(ws: WebSocket, {
         }
       }
       const status = content.interactionStatus;
-      if (deeperReasoning && (status === InteractionStatus.IN_PROGRESS || status === InteractionStatus.IDLE)) {
+      if (backgroundReasoning && (status === InteractionStatus.IN_PROGRESS || status === InteractionStatus.IDLE)) {
         send({ type: 'interaction_status', status });
       }
-      const interactionComplete = deeperReasoning ? status === InteractionStatus.IDLE : content.turnComplete;
+      const interactionComplete = backgroundReasoning ? status === InteractionStatus.IDLE : content.turnComplete;
       if (interactionComplete) {
         if (awaitingInterviewReply && !content.interrupted && !replyInterrupted) {
           awaitingInterviewReply = false;
@@ -769,7 +795,7 @@ async function openLiveRelay(ws: WebSocket, {
         } else {
           completeAssistantTurn();
         }
-      } else if (deeperReasoning && content.turnComplete) {
+      } else if (backgroundReasoning && content.turnComplete) {
         send({ type: 'utterance_complete' });
       }
     }
@@ -991,7 +1017,7 @@ async function openLiveRelay(ws: WebSocket, {
       model,
       config: {
         responseModalities: [Modality.AUDIO],
-        ...(deeperReasoning && { thinkingConfig: { thinkingLevel: DEEPER_REASONING_LEVEL, includeThoughts: false } }),
+        ...(reasoningRequested && thinkingLevel && { thinkingConfig: { thinkingLevel, includeThoughts: false } }),
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         inputAudioTranscription: {}, outputAudioTranscription: {},
         realtimeInputConfig: isVoiceInterview ? {
@@ -1003,7 +1029,7 @@ async function openLiveRelay(ws: WebSocket, {
           },
         } : { automaticActivityDetection: { silenceDurationMs: 1000 } },
         contextWindowCompression: { slidingWindow: {} },
-        ...(editorTools ? { tools: [{ functionDeclarations: editorToolDeclarations }] } : {}),
+        ...(editorTools ? { tools: [{ functionDeclarations: liveEditorToolDeclarations }] } : {}),
         systemInstruction: [
           codingInterviewPrompt ? codingInterviewPrompt : editorTools ? CONSTITUTION_LIVE_PROMPT.replace(
             'Keep guidance at L1 unless the system explicitly authorizes a verified completed-attempt debrief.',
@@ -1042,7 +1068,7 @@ Call write_editor_file for replace_file, rewrite_editor_code for rewrite, debug_
   function providerDisconnected(detail: string) {
     if (ended) return;
     logEvent('warn', 'provider_failure', { provider: 'gemini', operation: 'live', phase: ready ? 'session' : 'setup', reason: detail });
-    if (!ready && deeperReasoning) {
+    if (!ready && reasoningRequested) {
       finish(1011, 'LIVE_REASONING_UNAVAILABLE', 'Gemini could not start this deeper reasoning session. Try again or turn off Deeper reasoning to use fast mode.');
     } else if (!ready && voice !== config.ai.live.defaultVoice) {
       finish(1011, 'LIVE_UNAVAILABLE', 'Gemini could not start Live Coach with this voice. Try again or select the default voice in Settings.');

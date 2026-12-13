@@ -132,7 +132,7 @@ export function EditorAgentChat({ agent, title, onClose }: {
         <div className="ai-composer-box ai-composer-box--beam relative rounded-2xl border bg-[var(--ca-surface)] p-3 shadow-xs">
           <textarea ref={composer} rows={2} value={draft} maxLength={4096} aria-label="Ask the editor assistant"
             readOnly={voice.listening || voice.processing}
-            placeholder={voice.listening ? 'Listening…' : voice.processing ? 'Transcribing…' : 'Ask about your code…'}
+            placeholder="Ask about your code…"
             className="ai-composer-textarea w-full resize-none bg-transparent pr-2 text-sm text-primary placeholder:text-muted focus:outline-none"
             onChange={event => {
               if (voice.error) voice.clearError();

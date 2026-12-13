@@ -2,10 +2,26 @@
 /* Codewise Design Tokens — Palettes, Surfaces, Radii & Motion Curves        */
 /* ========================================================================== */
 
+@font-face {
+  font-family: 'AnthropicSans';
+  src: url('/fonts/AnthropicSans-Romans.woff2') format('woff2');
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AnthropicSans';
+  src: url('/fonts/AnthropicSans-Italics.woff2') format('woff2');
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  --ca-font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --ca-font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --ca-font-sans: 'AnthropicSans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --ca-font-display: 'AnthropicSans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --ca-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Motion Curves */
