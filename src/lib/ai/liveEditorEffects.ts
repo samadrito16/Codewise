@@ -311,8 +311,8 @@ export class LiveEditorEffects {
     }
   }
 
-  completeRun(clearDebug: boolean) {
-    this.reverts.clear();
+  completeRun(clearDebug: boolean, keepRevert = false) {
+    if (!keepRevert) this.reverts.clear();
     if (clearDebug) this.clear();
     this.onChange();
   }

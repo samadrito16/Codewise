@@ -95,6 +95,12 @@ function limitEditorContextText(text: string, bytes: number) {
   return text.slice(0, start);
 }
 
+function describeVisibleFailure(result: ExecutionResponse) {
+  const failed = result.cases.find(test => !test.passed);
+  return [result.verdict, failed && `Visible input: ${failed.input}\nExpected: ${failed.expected}\nActual: ${failed.actual}`,
+    failed?.stderr || result.stderr].filter(Boolean).join('\n').slice(0, 3200);
+}
+
 export default function Workspace() {
   const { problemId } = useParams();
   const practice = useProblems();
@@ -472,10 +478,7 @@ function WorkspaceSession({
         });
         setExecutionResult(res);
         if (!isContestMode && !customInput && res.verdict !== 'Accepted') {
-          const failed = res.cases.find(test => !test.passed);
-          const lines = [res.verdict, failed && `Visible input: ${failed.input}\nExpected: ${failed.expected}\nActual: ${failed.actual}`,
-            failed?.stderr || res.stderr];
-          setVisibleFailure({ code: source, language, summary: lines.filter(Boolean).join('\n').slice(0, 3200) });
+          setVisibleFailure({ code: source, language, summary: describeVisibleFailure(res) });
         }
         setRunnerState('completed');
         announce(`Run completed: ${res.verdict}. ${res.totalPassed} of ${res.totalTests} tests passed.`);
@@ -563,8 +566,8 @@ function WorkspaceSession({
       const result = await requestExecution('run', source, stdin);
       if (!result) return { ok: false, message: 'The run could not finish.' };
       const visibleRun = stdin === undefined && selectedCase?.source !== 'custom';
-      return { ok: true, message: result.verdict, failure: visibleRun && !result.success ? {
-        code: source, output: result.stdout, error: result.stderr || result.verdict,
+      return { ok: true, message: result.verdict, failure: visibleRun && result.verdict !== 'Accepted' ? {
+        code: source, output: result.stdout, error: describeVisibleFailure(result),
       } : undefined };
     },
   });
@@ -573,7 +576,7 @@ function WorkspaceSession({
   // Sensible workspace keyboard shortcuts (capture phase so Ctrl+S / Ctrl+Enter work inside Monaco).
   useEffect(() => {
     const handleWorkspaceKeyDown = (event: KeyboardEvent) => {
-      if (agent.handleReviewKey(event)) return;
+      if (activeTab === 'Editor AI' && !descriptionCollapsed && agent.handleReviewKey(event)) return;
       const mod = event.ctrlKey || event.metaKey;
       const lowerKey = event.key.toLowerCase();
 
@@ -642,6 +645,7 @@ function WorkspaceSession({
     window.addEventListener('keydown', handleWorkspaceKeyDown, true);
     return () => window.removeEventListener('keydown', handleWorkspaceKeyDown, true);
   }, [
+    activeTab,
     agent.handleReviewKey,
     announce,
     descriptionCollapsed,

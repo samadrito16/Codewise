@@ -310,8 +310,8 @@ export async function executeEditorAgent(
         tier: 'mid',
         systemStaticPrefix: `${CONSTITUTION_CORE_PROMPT}\n\nSERVER FACTS for this request: verified standalone editor, integrity_lock = false, allowed_hint_level = 4.\n\n${standaloneEditorPolicy}${repair}${coaching}`,
         dynamicMessages: [{ role: 'user', content: command }],
-        jsonSchema: replySchema, maxOutputTokens: 12_288, signal,
-      });
+        jsonSchema: replySchema, maxOutputTokens: 12_288, signal, maxModelAttempts: input.singleAttempt ? 1 : undefined,
+      }, input.singleAttempt ? { singleProvider: true } : undefined);
       const { text, ...usage } = generation;
       const gate = runOutputGate(text, facts);
       await repo.recordUsage({ ...usage, userId: facts.userId, feature: 'editor',

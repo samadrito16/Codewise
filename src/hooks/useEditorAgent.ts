@@ -8,7 +8,7 @@ import type { LiveEditorActionResult } from './useLiveCoach';
 
 type Editor = monacoEditor.IStandaloneCodeEditor;
 type Monaco = typeof import('monaco-editor');
-type Verification = { effects: LiveEditorEffects; version: number };
+type Verification = { effects: LiveEditorEffects; version: number; keepRevert?: boolean; verified?: boolean };
 type PendingEdit = Extract<EditorAgentAction, { type: 'rewrite' }> & { summary: string; badge: string };
 const REVIEW_KEY = 'codewise-review-focused-ai-edits';
 const selectionActions = [
@@ -16,7 +16,7 @@ const selectionActions = [
   ['fix', 'Fix', 'Fix the selected code.'],
   ['refactor', 'Refactor', 'Refactor the selected code.'],
   ['tests', 'Add tests', 'Add tests for the selected code.'],
-  ['optimize', 'Optimize', 'Optimize the selected code.'],
+  ['optimize', 'Optimize', 'Refactor the selected code to improve performance.'],
 ] as const;
 type FailedRun = { code: string; output?: string; error?: string };
 type ExecutionResult = LiveEditorActionResult & { failure?: FailedRun };
@@ -43,7 +43,7 @@ interface Turn {
 }
 
 export function useEditorAgent(context: EditorContext) {
-  const { liveCoach: { setLiveEditorActionHandler }, canUseMode, refreshStatus, status } = useAi();
+  const { liveCoach: { setLiveEditorActionHandler }, canUseMode, refreshStatus, status, isProctoredRoute } = useAi();
   const contextRef = useRef(context);
   contextRef.current = context;
   const editor = useRef<Editor>();
@@ -70,7 +70,7 @@ export function useEditorAgent(context: EditorContext) {
     try { return localStorage.getItem(REVIEW_KEY) !== 'false'; } catch { return true; }
   });
   const [, refreshEffects] = useState(0);
-  const integrityLocked = context.locked || status?.isProctoredSession === true;
+  const integrityLocked = context.locked || isProctoredRoute || status?.isProctoredSession === true;
   const available = canUseMode('editor') && !integrityLocked;
   const availableRef = useRef(available);
   availableRef.current = available;
@@ -217,7 +217,7 @@ export function useEditorAgent(context: EditorContext) {
           : `Rewrote lines ${action.edits[0].startLine}–${action.edits[0].endLine}`
         : `Applied ${changed} rewrites`;
     const verification = action.type === 'rewrite'
-      ? { effects: controller, version: controller.model.getVersionId() } : undefined;
+      ? { effects: controller, version: controller.model.getVersionId(), keepRevert: !animate } : undefined;
     if (verification) lastRewrite.current = verification;
     updateTurn(id, turn => ({
       ...turn, badge,
@@ -256,7 +256,7 @@ export function useEditorAgent(context: EditorContext) {
     try {
       for (let attempt = firstAttempt; attempt <= 2; attempt++) {
         signal.throwIfAborted();
-        const controller = effects.current;
+        const controller: LiveEditorEffects | undefined = effects.current;
         const source = contextRef.current;
         if (!controller || !availableRef.current || integrityLockedRef.current || source.running) break;
         const { model } = controller;
@@ -293,7 +293,9 @@ export function useEditorAgent(context: EditorContext) {
         updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));
         history.push({ role: 'user', text: prompt.slice(0, 4096) }, { role: 'assistant', text: result.summary.slice(0, 4096) });
         const proposed = result.status === 'ok' ? result.actions[0] : undefined;
-        const action = attempt ? proposed?.type === 'rewrite' ? { ...proposed, autoRun: allowRun, stdin } : undefined : proposed;
+        const action: EditorAgentAction | undefined = attempt
+          ? proposed?.type === 'rewrite' ? { ...proposed, autoRun: allowRun, stdin } : undefined
+          : proposed;
         if (!attempt && action?.type === 'rewrite') {
           allowRun = action.autoRun === true;
           stdin = allowRun ? action.stdin : undefined;
@@ -308,7 +310,7 @@ export function useEditorAgent(context: EditorContext) {
             return;
           }
         }
-        const outcome = action && await applyAction(action, snapshot, source.revision, id, signal, false).catch(error => ({
+        const outcome = action && await applyAction(action, snapshot, source.revision, id, signal, false).catch((error): ExecutionResult => ({
           ok: false, message: error instanceof Error ? error.message : 'The editor could not apply the action.',
         }));
         if (outcome && !outcome.ok && !signal.aborted) updateTurn(id, turn => ({ ...turn, notice: outcome.message }));
@@ -396,11 +398,11 @@ export function useEditorAgent(context: EditorContext) {
     getRunVerification,
     completeRun: (code: string, lang: string, clearDebug: boolean, verification?: Verification) => {
       if (contextRef.current.language !== lang || effects.current?.model.getValue() !== code) return code;
-      if (clearDebug && verification && verification === getRunVerification()) {
+      if (clearDebug && verification && verification === getRunVerification() && !verification.verified) {
         recordEditorAiOutcome('verifiedRun');
-        lastRewrite.current = undefined;
+        verification.verified = true;
       }
-      effects.current.completeRun(clearDebug);
+      effects.current.completeRun(clearDebug, verification?.keepRevert);
       return effects.current.model.getValue();
     },
     revert: () => { if (!active.current) effects.current?.revert(); },

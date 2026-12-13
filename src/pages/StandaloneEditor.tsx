@@ -579,7 +579,9 @@ export default function StandaloneEditor() {
       const cleanCode = res.success && !res.needsInput
         ? agent.completeRun(source, language, !res.stderr?.trim(), verification) : source;
       const error = res.stderr || (res.success ? undefined : res.details || res.verdict);
-      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: error, failed: !res.success });
+      // The server adapter attaches verdict details only when a program ran.
+      const programFailed = !res.success && (res.engine !== 'server' || Boolean(res.details));
+      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: error, failed: programFailed });
       if (!submitted?.ended && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
         setOutput(res.stdout);
         setPendingInput({ kind: isBrowserRun ? 'line' : 'batch', stdin, code: source, language });
@@ -606,12 +608,13 @@ export default function StandaloneEditor() {
       }
 
       setOutput(logs.join('\n'));
-      return res.success ? 'finished' : { code: source, output: res.stdout, error };
+      if (res.success) return 'finished';
+      return programFailed ? { code: source, output: res.stdout, error } : { unavailable: error || 'Execution is unavailable.' };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setOutput(`[Execution Exception]\n${message}`);
-      setRunContext({ code: source, language, stdout: '', stderr: message, failed: true });
-      return { code: source, error: message };
+      setRunContext({ code: source, language, stdout: '', stderr: message });
+      return { unavailable: message };
     } finally {
       runningRef.current = false;
       setIsRunning(false);
@@ -646,7 +649,10 @@ export default function StandaloneEditor() {
       : handleRunCode(stdin === undefined ? undefined : { stdin, ended: false, fresh: true }, true));
     if (!outcome || outcome === 'busy') return { ok: false, message: 'The editor or console is busy.' };
     if (outcome === 'waiting') return { ok: true, message: stdin === undefined ? 'Waiting for stdin' : 'Sent stdin · Waiting for more input' };
-    if (typeof outcome === 'object') return { ok: true, message: 'Run reported an error', failure: outcome };
+    if (typeof outcome === 'object') {
+      if (outcome.unavailable !== undefined) return { ok: false, message: outcome.unavailable };
+      return { ok: true, message: 'Run reported an error', failure: outcome };
+    }
     return { ok: true, message: stdin === undefined ? 'Ran code' : 'Ran with stdin' };
   }
 
@@ -661,7 +667,7 @@ export default function StandaloneEditor() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (agent.handleReviewKey(e)) return;
+      if (assistantOpen && agent.handleReviewKey(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (e.key === 'Escape' && agent.canStop && agent.stop()) {
         e.preventDefault();

@@ -52,14 +52,14 @@ export class ModelRouter {
     return this.getProviderOrder().length > 0;
   }
 
-  public async generateWithFailover(params: GenerateParams): Promise<GenerateResult> {
+  public async generateWithFailover(params: GenerateParams, options?: { singleProvider?: boolean }): Promise<GenerateResult> {
     const order = this.getProviderOrder();
     if (order.length === 0) {
       throw new Error('NO_AI_PROVIDER_CONFIGURED');
     }
 
     let lastErr: unknown;
-    for (const provider of order) {
+    for (const provider of options?.singleProvider ? order.slice(0, 1) : order) {
       if (params.signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError');
       }

@@ -15,7 +15,7 @@ vi.mock('@monaco-editor/react', async () => {
       return new Range(start.lineNumber, start.column, end.lineNumber, end.column);
     }
   }
-  return { default: ({ value, defaultValue, onMount, onChange }: {
+  return { DiffEditor: () => null, default: ({ value, defaultValue, onMount, onChange }: {
     value?: string; defaultValue: string; onMount: (editor: unknown, monaco: unknown) => void; onChange: (code: string) => void;
   }) => {
     const draft = useRef(value ?? defaultValue);
@@ -40,6 +40,7 @@ vi.mock('@monaco-editor/react', async () => {
           return { lineNumber: prefix.length, column: prefix[prefix.length - 1].length + 1 };
         },
         getValueInRange: (range: Range) => draft.current.slice(...limits(range)),
+        getFullModelRange: () => new Range(1, 1, lines().length, lines().slice(-1)[0]!.length + 1),
         pushStackElement() {},
         pushEditOperations(_selection: unknown, [{ range, text }]: [{ range: Range; text: string }]) {
           const [start, end] = limits(range);
@@ -49,6 +50,7 @@ vi.mock('@monaco-editor/react', async () => {
         },
       };
       onMount({ getValue: model.getValue, getModel: () => model, onDidChangeModel: subscription, getSelections: () => [],
+        addAction: subscription,
         updateOptions() {}, trigger() {}, revealLineInCenterIfOutsideViewport() {} },
         { editor: { setTheme() {}, TrackedRangeStickiness: { NeverGrowsWhenTypingAtEdges: 1 } }, Range });
     }, []);
@@ -307,7 +309,7 @@ it('sends a multi-line Java batch from the editor assistant', async () => {
   });
 });
 
-it('writes the entire generated program into the editor before running it', async () => {
+it('reviews the entire generated program before writing and running it, then allows revert', async () => {
   sessionStorage.removeItem('codewise:editor-ai:verifiedRun');
   const starter = '// Starter\nconsole.log("hello");\n';
   const program = `const values = Array.from({ length: 20 }, (_, index) => index + 1);
@@ -338,9 +340,13 @@ console.log(values.join(' '));`;
     target: { value: 'Write the selection sort program and execute it by sorting 20 elements in descending order' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Send command' }));
+  const accept = await screen.findByRole('button', { name: /Accept and run/ });
+  expect(runJsInWorker).not.toHaveBeenCalled();
+  fireEvent.click(accept);
   await screen.findByText('20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1', {}, { timeout: 3000 });
   expect(await screen.findByText('Rewrote lines 1–3 · Ran code')).toBeTruthy();
   expect(sessionStorage.getItem('codewise:editor-ai:verifiedRun')).toBe('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Revert AI edit' }));
   expect(screen.queryByRole('button', { name: 'Revert AI edit' })).toBeNull();
 });
 
@@ -358,4 +364,15 @@ it('matches the main composer layout and keeps suggestions and the language out 
   expect(panel.queryByText(/\/ 20|^c$/i)).toBeNull();
   expect(panel.getByRole('log').children).toHaveLength(0);
   expect(panel.queryByRole('button', { name: 'Revert AI edit' })).toBeNull();
+});
+
+it('does not offer to fix an execution service quota error', async () => {
+  localStorage.setItem('codewise-editor-lang', JSON.stringify('cpp'));
+  vi.mocked(apiRequest).mockRejectedValueOnce(Object.assign(new Error('Execution quota exhausted'), { status: 429 }));
+  render(<StandaloneEditor />);
+  fireEvent.click(screen.getByRole('button', { name: 'AI Assistant' }));
+  fireEvent.click(screen.getAllByTitle('Run code (Ctrl+Enter)')[0]);
+  await screen.findByText(/Execution quota exhausted/);
+  expect(screen.queryByRole('button', { name: 'Fix failing run' })).toBeNull();
+  expect(apiFetch).not.toHaveBeenCalled();
 });
