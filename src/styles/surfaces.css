@@ -1245,3 +1245,13 @@ html[data-palette='nova'] .heatmap-cell-1 { background: var(--ca-chart-5); }
 html[data-palette='nova'] .heatmap-cell-2 { background: var(--ca-chart-4); }
 html[data-palette='nova'] .heatmap-cell-3 { background: var(--ca-chart-2); }
 html[data-palette='nova'] .heatmap-cell-4 { background: var(--ca-chart-1); }
+
+.command-palette-panel {
+  background: var(--ca-surface-elevated);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.dark .command-palette-panel,
+html[data-palette='nova'] .command-palette-panel {
+  background: var(--ca-surface-elevated);
+}

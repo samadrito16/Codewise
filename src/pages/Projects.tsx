@@ -33,15 +33,6 @@ export default function Projects() {
   );
 
   const completedCount = progress.completedProjects.length;
-  const totalMilestonesChecked = useMemo(
-    () =>
-      Object.values(progress.completedMilestones).reduce(
-        (sum, list) => sum + list.length,
-        0,
-      ),
-    [progress.completedMilestones],
-  );
-
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return DSA_PROJECTS.filter((project) => {
@@ -63,7 +54,7 @@ export default function Projects() {
       <HubHeader
         kicker="Hands-on DSA builds"
         title="DSA Projects"
-        description="Build 33 practical data-structure and algorithm systems from scratch in Python, JavaScript, TypeScript, C++, or Java with milestone checklists and live execution."
+        description="Build 33 practical data-structure and algorithm systems from scratch in Python, JavaScript, TypeScript, C++, or Java with live execution."
         actions={(
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 text-xs font-mono tabular-nums">
             <div
@@ -81,18 +72,6 @@ export default function Projects() {
               </div>
             </div>
 
-            <div
-              className="flex items-center gap-2.5 rounded-xl p-3 border"
-              style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
-                <CheckCircle2 size={16} strokeWidth={1.5} />
-              </div>
-              <div>
-                <div className="text-xs font-sans font-medium text-muted">Milestones done</div>
-                <div className="text-sm font-medium text-emerald-500">{totalMilestonesChecked}</div>
-              </div>
-            </div>
           </div>
         )}
       />
@@ -178,10 +157,6 @@ export default function Projects() {
       {filteredProjects.length > 0 ? (
         <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filteredProjects.map((project) => {
-            const checkedIds = progress.completedMilestones[project.slug] ?? [];
-            const doneCount = checkedIds.length;
-            const totalCount = project.milestones.length;
-            const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
             const isCompleted = progress.completedProjects.includes(project.slug);
 
             return (
@@ -239,18 +214,6 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--ca-border)' }}>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-muted tabular-nums">
-                      <span>Milestones</span>
-                      <span>
-                        {doneCount}/{totalCount}
-                      </span>
-                    </div>
-                    <div className="progress-track h-1.5">
-                      <div className="progress-fill" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 text-xs text-muted tabular-nums">
                       <Clock size={12} strokeWidth={1.5} />

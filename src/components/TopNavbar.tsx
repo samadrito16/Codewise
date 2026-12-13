@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   ChevronDown,
+  CalendarDays,
   Code2,
   Compass,
   Crown,
@@ -269,6 +270,18 @@ export default function TopNavbar({ onOpenMobileMenu }: TopNavbarProps) {
                 }
               >
                 Overview
+              </NavLink>
+
+              <NavLink
+                to="/year"
+                className={({ isActive }) =>
+                  `top-nav-box ${isActive ? 'top-nav-box-active' : ''}`
+                }
+                aria-label="Year Planner"
+                title="Year Planner"
+              >
+                <CalendarDays size={15} strokeWidth={1.5} />
+                <span>Year</span>
               </NavLink>
 
               {NAV_GROUPS.map((group) => {

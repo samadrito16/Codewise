@@ -6,14 +6,7 @@ export { contestService } from './contestService';
 export { learningPathsService, type LearningModule, type LearningPath } from './learningPathsService';
 export { editorialsService, type ProblemEditorial } from './editorialsService';
 export { runCode, submitCode, getExecutionQuota, type ExecutionResponse, type TestCaseResult, type QuotaResponse } from './executionService';
-export {
-  fetchMyCertificates,
-  claimCertificate,
-  verifyCertificate,
-  fetchPublicProfile,
-  type MyCertificatesResponse,
-  type VerifyCertificateResponse,
-} from './certificatesService';
+export { fetchPublicProfile } from './publicProfileService';
 export {
   fetchUserProgress,
   recordVerifiedSolve,

@@ -34,7 +34,6 @@ import Projects from './pages/Projects';
 import ProjectWorkspace from './pages/ProjectWorkspace';
 import StandaloneEditor from './pages/StandaloneEditor';
 import PublicProfile from './pages/PublicProfile';
-import CertificateVerification from './pages/CertificateVerification';
 import Contests from './pages/Contests';
 import ContestArena from './pages/ContestArena';
 import ResumeAnalyzer from './pages/ResumeAnalyzer';
@@ -212,7 +211,6 @@ export default function App() {
           <Route path="/interview" element={<InterviewHub />} />
           <Route path="/u/:identifier" element={<PublicProfile />} />
           <Route path="/p/:identifier" element={<PublicProfile />} />
-          <Route path="/verify/:certId" element={<CertificateVerification />} />
 
           {/* Protected Application Routes (Requires login; intercepts and redirects to login) */}
           <Route element={<RequireAuth />}>

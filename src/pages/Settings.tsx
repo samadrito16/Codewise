@@ -568,7 +568,7 @@ export default function Settings() {
           <div className={settingsCard + ' space-y-6'}>
             <div>
               <label htmlFor="settings-adaptive-goal" className="block text-xs font-medium text-primary mb-2">
-                Target Milestone &amp; Objective
+                Target &amp; Objective
               </label>
               <div className="flex flex-wrap gap-2 mb-3">
                 {[
@@ -804,7 +804,7 @@ export default function Settings() {
                 />
               </div>
             </SettingsAccordion>
-            <SettingsAccordion title="Activity & achievements" description="Streaks, solved problems, and milestone badges.">
+            <SettingsAccordion title="Activity & progress" description="Streaks, activity, and solved problem visibility.">
               <div className="grid gap-3 sm:grid-cols-2">
                 <PrivacyToggle
                   label="1-Year activity heatmap & streaks"
@@ -819,13 +819,6 @@ export default function Settings() {
                   checked={privacySettings.showSolvedProblems}
                   onChange={(checked) => updatePrivacySettings({ showSolvedProblems: checked })}
                   icon={UserCheck}
-                />
-                <PrivacyToggle
-                  label="Milestone badges & achievements"
-                  description="Display unlocked milestone trophies and achievements."
-                  checked={privacySettings.showAchievements}
-                  onChange={(checked) => updatePrivacySettings({ showAchievements: checked })}
-                  icon={Award}
                 />
               </div>
             </SettingsAccordion>

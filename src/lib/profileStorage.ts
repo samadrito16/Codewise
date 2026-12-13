@@ -16,7 +16,6 @@ export const DEFAULT_PRIVACY_SETTINGS: PrivacySettings = {
   showSocials: true,
   showHeatmap: true,
   showSolvedProblems: true,
-  showAchievements: true,
 };
 
 export interface AvatarColorPreset {
@@ -186,7 +185,6 @@ export function loadPrivacySettings(): PrivacySettings {
     showSocials: raw.showSocials ?? true,
     showHeatmap: raw.showHeatmap ?? true,
     showSolvedProblems: raw.showSolvedProblems ?? true,
-    showAchievements: raw.showAchievements ?? true,
   };
 }
 

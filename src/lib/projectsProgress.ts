@@ -4,14 +4,12 @@ import { readStorage, writeStorage } from './storage';
 const PROJECTS_STORAGE_KEY = 'codewise-projects-progress-v1';
 
 export interface ProjectsProgressStore {
-  completedMilestones: Record<string, string[]>;
   completedProjects: string[];
   codeDrafts: Record<string, Partial<Record<ProjectLanguage, string>>>;
   selectedLanguages: Record<string, ProjectLanguage>;
 }
 
 const DEFAULT_STORE: ProjectsProgressStore = {
-  completedMilestones: {},
   completedProjects: [],
   codeDrafts: {},
   selectedLanguages: {},
@@ -21,7 +19,6 @@ export function loadProjectsProgress(): ProjectsProgressStore {
   const stored = readStorage<ProjectsProgressStore | null>(PROJECTS_STORAGE_KEY, null);
   if (!stored || typeof stored !== 'object') return { ...DEFAULT_STORE };
   return {
-    completedMilestones: stored.completedMilestones ?? {},
     completedProjects: Array.isArray(stored.completedProjects) ? stored.completedProjects : [],
     codeDrafts: stored.codeDrafts ?? {},
     selectedLanguages: stored.selectedLanguages ?? {},
@@ -30,25 +27,6 @@ export function loadProjectsProgress(): ProjectsProgressStore {
 
 export function saveProjectsProgress(store: ProjectsProgressStore): void {
   writeStorage(PROJECTS_STORAGE_KEY, store);
-}
-
-export function toggleProjectMilestone(slug: string, milestoneId: string): ProjectsProgressStore {
-  const store = loadProjectsProgress();
-  const current = new Set(store.completedMilestones[slug] ?? []);
-  if (current.has(milestoneId)) {
-    current.delete(milestoneId);
-  } else {
-    current.add(milestoneId);
-  }
-  const next: ProjectsProgressStore = {
-    ...store,
-    completedMilestones: {
-      ...store.completedMilestones,
-      [slug]: [...current],
-    },
-  };
-  saveProjectsProgress(next);
-  return next;
 }
 
 export function toggleProjectCompleted(slug: string): ProjectsProgressStore {

@@ -5,23 +5,17 @@ import {
   Building,
   CheckCircle2,
   Copy,
-  ExternalLink,
   Flame,
-  Globe,
   GraduationCap,
   Linkedin,
   Lock,
-  Mail,
   MapPin,
-  Share2,
   ShieldCheck,
   Trophy,
   ArrowRight,
 } from 'lucide-react';
-import { fetchPublicProfile } from '../services/certificatesService';
-import { getLinkedInSharePostUrl } from '../lib/certificates';
-import VerifiedBadgeCard from '../components/profile/VerifiedBadgeCard';
-import CertificateCard from '../components/profile/CertificateCard';
+import { fetchPublicProfile } from '../services/publicProfileService';
+import { getLinkedInSharePostUrl } from '../lib/profileSharing';
 import ProfileAvatar from '../components/ProfileAvatar';
 import type { PublicProfileData } from '../types';
 
@@ -132,7 +126,7 @@ export default function PublicProfile() {
     );
   }
 
-  const { stats, badges, certificates } = profile;
+  const { stats } = profile;
 
   return (
     <div className="min-h-screen py-10 px-4 sm:px-6 lg:px-8 text-primary" style={{ background: 'var(--ca-canvas)' }}>
@@ -228,7 +222,7 @@ export default function PublicProfile() {
           </div>
 
           {/* Quick Stats Grid */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 border-t pt-6 text-center" style={{ borderColor: 'var(--ca-border)' }}>
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t pt-6 text-center" style={{ borderColor: 'var(--ca-border)' }}>
             <div className="p-3 rounded-xl border" style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}>
               <p className="text-xs font-medium text-muted">Total solved</p>
               <p className="mt-1 text-2xl font-semibold text-amber-500 tabular-nums">{stats.solvedCount}</p>
@@ -251,64 +245,9 @@ export default function PublicProfile() {
                 <Flame size={20} className="fill-current" /> {stats.streak}d
               </p>
             </div>
-            <div className="col-span-2 sm:col-span-1 p-3 rounded-xl border" style={{ background: 'var(--ca-surface-muted)', borderColor: 'var(--ca-border)' }}>
-              <p className="text-xs font-medium text-muted">Verified credentials</p>
-              <p className="mt-1 flex items-center justify-center gap-1 text-2xl font-semibold text-amber-500 tabular-nums">
-                <Trophy size={20} /> {certificates.length + badges.length}
-              </p>
-            </div>
+
           </div>
         </div>
-
-        {/* Certificates Showcase Section */}
-        {certificates.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-center gap-2">
-              <GraduationCap size={20} className="text-amber-500" />
-              <h2 className="text-lg font-semibold text-primary tracking-tight">
-                Official Certifications ({certificates.length})
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {certificates.map((cert) => (
-                <CertificateCard key={cert.id} certificate={cert} isOwner={false} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Verified Badges Showcase Section */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Award size={20} className="text-amber-500" />
-              <h2 className="text-lg font-semibold text-primary tracking-tight">
-                Verified Skill Badges ({badges.length})
-              </h2>
-            </div>
-            <span className="text-xs text-muted">Verifiable credential with a unique ID</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {badges.map((badge) => (
-              <VerifiedBadgeCard
-                key={badge.id}
-                badge={{
-                  ...badge,
-                  category: badge.category as any,
-                  tier: badge.tier as any,
-                  unlocked: true,
-                  progress: 1,
-                  target: 1,
-                  progressLabel: 'Completed',
-                }}
-                profileUrl={window.location.href}
-                isOwner={false}
-              />
-            ))}
-          </div>
-        </section>
 
         {/* Referral Banner */}
         <div
@@ -322,10 +261,10 @@ export default function PublicProfile() {
                 <span>Codewise Algorithmic Training</span>
               </span>
               <h3 className="mt-2 text-xl font-semibold text-primary">
-                Learn algorithms and earn your verified credentials
+                Build stronger problem-solving skills
               </h3>
               <p className="mt-1 text-xs text-muted max-w-xl leading-relaxed">
-                Join students and engineers sharpening their problem solving intuition with isolated code execution, step-by-step subgoals, and shareable certificates.
+                Join students and engineers sharpening their problem solving intuition with isolated code execution and step-by-step subgoals.
               </p>
             </div>
 

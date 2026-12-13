@@ -432,7 +432,7 @@ export default function YearPlanner() {
     return ownerQuarter?.id === 'Q2' || ownerQuarter?.id === 'Q4' ? 'left' : 'right';
   }, [quarters, selectedWeek]);
 
-  // Common Milestone Banner Card Component (Adaptive Placement Hub or Blank Wall)
+  // Common Goal Banner Card Component (Adaptive Placement Hub or Blank Wall)
   const renderBanner = () => {
     if (adaptiveMasteryPlan?.enabled) {
       return (
@@ -443,7 +443,7 @@ export default function YearPlanner() {
             borderColor: 'color-mix(in srgb, var(--ca-border) 60%, var(--ca-accent-solid) 40%)',
           }}
         >
-          {/* Top Row: Milestone Info & Actions */}
+          {/* Top Row: Goal Info & Actions */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">

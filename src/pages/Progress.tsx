@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -7,19 +7,11 @@ import {
   CheckCircle2,
   Clock3,
   Code2,
-  Compass,
   Flame,
-  Info,
-  Lock,
   Plus,
-  RefreshCw,
-  ShieldCheck,
-  Target,
   TrendingUp,
-  Trophy,
   UserRound,
   X,
-  Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -28,15 +20,11 @@ import { useProblems } from '../hooks/useDataServices';
 import {
   buildActivityHeatmap,
   buildDifficultyStats,
-  buildMilestoneAchievements,
-  buildPeriodSummary,
   buildSolvingTimeStats,
   buildSubmissionAnalytics,
   formatSolveTime,
   OUTCOME_META,
-  type ActivityPeriod,
   type HeatmapDay,
-  type MilestoneAchievement,
 } from '../lib/analytics';
 import {
   countDailyCompletions,
@@ -60,9 +48,6 @@ export default function Progress() {
     solvedIds,
     verifiedSolvedIds,
     unverifiedSolvedIds,
-    progressSyncStatus,
-    progressSyncError,
-    syncProgress,
     activityLog,
     submissions,
     recordSubmission,
@@ -72,13 +57,10 @@ export default function Progress() {
   const { data: problems } = useProblems();
 
   const [hoveredDay, setHoveredDay] = useState<HeatmapDay | null>(null);
-  const [summaryPeriod, setSummaryPeriod] = useState<ActivityPeriod>('week');
   const [logOpen, setLogOpen] = useState(false);
   const [logProblemId, setLogProblemId] = useState(() => problems[0]?.id ?? '');
   const [logOutcome, setLogOutcome] = useState<SubmissionOutcome>('wrong_answer');
   const [logMinutes, setLogMinutes] = useState('');
-  const [showMilestonesModal, setShowMilestonesModal] = useState(false);
-  const [milestoneTab, setMilestoneTab] = useState<'all' | 'unlocked' | 'in_progress'>('all');
 
   const currentStreak = useMemo(() => getCurrentStreak(activityLog), [activityLog]);
   const bestStreak = useMemo(() => getBestStreak(activityLog), [activityLog]);
@@ -86,11 +68,11 @@ export default function Progress() {
     () => activityLog.reduce((total, event) => total + (event.durationSeconds ?? 0), 0),
     [activityLog],
   );
-
-  const periodSummary = useMemo(
-    () => buildPeriodSummary(problems, solvedIds, activityLog, submissions, summaryPeriod),
-    [problems, solvedIds, activityLog, submissions, summaryPeriod],
+  const completedDailyCount = useMemo(
+    () => countDailyCompletions(dailyCompletions, dailyChallengeByDate),
+    [dailyCompletions, dailyChallengeByDate],
   );
+
   const heatmap = useMemo(
     () => buildActivityHeatmap(activityLog, submissions, 52),
     [activityLog, submissions],
@@ -107,32 +89,6 @@ export default function Progress() {
     () => buildSolvingTimeStats(activityLog, submissions),
     [activityLog, submissions],
   );
-  const achievements = useMemo(
-    () => buildMilestoneAchievements({
-      problems,
-      solvedIds,
-      activityLog,
-      submissions,
-      dailyCompletions,
-      dailyChallengeByDate,
-      currentStreak,
-      bestStreak,
-    }),
-    [problems, solvedIds, activityLog, submissions, dailyCompletions, dailyChallengeByDate, currentStreak, bestStreak],
-  );
-  const completedDailyCount = useMemo(
-    () => countDailyCompletions(dailyCompletions, dailyChallengeByDate),
-    [dailyCompletions, dailyChallengeByDate],
-  );
-
-  const unlockedCount = achievements.filter((item) => item.unlocked).length;
-  const previewMilestones = useMemo(() => achievements.slice(0, 5), [achievements]);
-  const filteredMilestones = useMemo(() => {
-    if (milestoneTab === 'unlocked') return achievements.filter((a) => a.unlocked);
-    if (milestoneTab === 'in_progress') return achievements.filter((a) => !a.unlocked);
-    return achievements;
-  }, [achievements, milestoneTab]);
-
   const isAuthenticated = authStatus === 'authenticated' && Boolean(user);
   const manualAttemptsCount = useMemo(
     () => submissions.filter((sub) => sub.source === 'local').length,
@@ -167,64 +123,6 @@ export default function Progress() {
         <Link to="/profile" className="btn-secondary shrink-0"><UserRound size={15}/> View profile</Link>
       </div>
     </section>
-
-    <div
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs leading-5 text-muted"
-      style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-      role="note"
-    >
-      <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        {isAuthenticated ? (
-          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-        ) : (
-          <Info size={15} className="mt-0.5 shrink-0 themed-link" />
-        )}
-        <p>
-          {isAuthenticated ? (
-            progressSyncStatus === 'error' ? (
-              <>
-                <strong className="font-medium text-primary">Could not verify latest server progress.</strong>{' '}
-                {progressSyncError || 'Showing local browser records until sync succeeds.'}
-              </>
-            ) : (
-              <>
-                <strong className="font-medium text-primary">Server-verified progress active.</strong>{' '}
-                {verifiedSolvedIds.length} verified {verifiedSolvedIds.length === 1 ? 'solve' : 'solves'} backed by accepted server submissions.
-                {unverifiedSolvedIds.length > 0 && (
-                  <>
-                    {' '}
-                    <span className="text-amber-600 dark:text-amber-400 font-medium">
-                      {unverifiedSolvedIds.length} local unverified {unverifiedSolvedIds.length === 1 ? 'solve' : 'solves'}
-                    </span>{' '}
-                    preserved from guest session — submit a passing solution to verify on the server.
-                  </>
-                )}
-              </>
-            )
-          ) : (
-            <>
-              <strong className="font-medium text-primary">Local guest progress · not server-verified.</strong>{' '}
-              Progress is saved in this browser and carried over when you sign in. Sign in and submit passing code to verify solves on the server.
-            </>
-          )}
-        </p>
-      </div>
-      {isAuthenticated ? (
-        <button
-          type="button"
-          onClick={syncProgress}
-          disabled={progressSyncStatus === 'syncing'}
-          className="btn-secondary py-1 px-2.5 text-xs shrink-0 inline-flex items-center gap-1.5"
-        >
-          <RefreshCw size={12} className={progressSyncStatus === 'syncing' ? 'animate-spin' : ''} />
-          {progressSyncStatus === 'syncing' ? 'Syncing…' : 'Sync now'}
-        </button>
-      ) : (
-        <Link to="/login" className="btn-secondary py-1 px-3 text-xs shrink-0">
-          Sign in to verify
-        </Link>
-      )}
-    </div>
 
     {/* 1. Activity Heatmap (1 Full Year - GitHub Style) */}
     <section className="panel-card p-5 sm:p-6">
@@ -321,75 +219,6 @@ export default function Progress() {
             <span key={lvl} className={`inline-block h-3 w-3 rounded-[3px] heatmap-cell-${lvl}`}/>
           ))}
           <span>More</span>
-        </div>
-      </div>
-    </section>
-
-    {/* 2. Weekly / Monthly Activity Summary */}
-    <section className="panel-card weekly-report-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <TrendingUp size={16} strokeWidth={1.5} className="text-muted shrink-0" />
-            <h3 className="section-title">{summaryPeriod === 'week' ? 'Weekly summary' : 'Monthly summary'}</h3>
-            <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }} role="tablist" aria-label="Activity summary period">
-              {([
-                ['week', 'Weekly (7d)'],
-                ['month', 'Monthly (30d)'],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={summaryPeriod === key}
-                  onClick={() => setSummaryPeriod(key)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${summaryPeriod === key ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="mt-3 max-w-3xl text-sm font-medium leading-6 text-primary sm:text-base">
-            {periodSummary.summary}
-          </p>
-        </div>
-        {periodSummary.focusProblem && (
-          <Link to={`/workspace/${periodSummary.focusProblem.id}`} className="btn-primary shrink-0">
-            Practice {periodSummary.weakestTopic ?? periodSummary.focusProblem.title} <ArrowRight size={14}/>
-          </Link>
-        )}
-      </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">
-            {summaryPeriod === 'week' ? 'Marked solved (7d)' : 'Marked solved (30d)'}
-          </p>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-lg font-semibold text-primary tabular-nums">{periodSummary.solvedInPeriod}</span>
-            <span className={`text-xs font-medium tabular-nums ${periodSummary.deltaSolved >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-              {periodSummary.deltaSolved >= 0 ? `+${periodSummary.deltaSolved}` : periodSummary.deltaSolved} vs prior {summaryPeriod === 'week' ? '7d' : '30d'}
-            </span>
-          </div>
-        </div>
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">Active days</p>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-lg font-semibold text-primary tabular-nums">{periodSummary.activeDays} / {periodSummary.periodDays}</span>
-            <span className="text-xs text-muted tabular-nums">{formatDuration(periodSummary.practiceSeconds)} est. practice</span>
-          </div>
-        </div>
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">Strongest topic</p>
-          <p className="mt-1 truncate text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            {periodSummary.strongestTopic ?? 'Mark a problem solved to identify'}
-          </p>
-        </div>
-        <div className="weekly-stat-pill rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-muted">Needs more practice</p>
-          <p className="mt-1 truncate text-xs font-medium text-amber-600 dark:text-amber-400">
-            {periodSummary.weakestTopic ?? 'All topics covered'}
-          </p>
         </div>
       </div>
     </section>
@@ -668,108 +497,6 @@ export default function Progress() {
       </div>
     </section>
 
-    {/* 6. Milestone Achievements */}
-    <section className="panel-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Trophy size={16} strokeWidth={1.5} className="text-muted shrink-0"/>
-            <h3 className="section-title">Milestone achievements</h3>
-          </div>
-          <p className="mt-1 text-xs text-muted">Badges for consistency, difficulty breakthroughs, topic breadth, and speed</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-medium text-primary tabular-nums">{unlockedCount} / {achievements.length} unlocked</span>
-          <div className="h-2 w-24 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface-muted)' }}>
-            <div className="progress-fill" style={{ width: `${Math.round((unlockedCount / achievements.length) * 100)}%` }}/>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowMilestonesModal(true)}
-            className="btn-secondary py-1 px-3 text-xs font-medium inline-flex items-center gap-1.5"
-          >
-            <span>View all ({achievements.length})</span>
-            <ArrowUpRight size={14} strokeWidth={1.5} />
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {previewMilestones.map((badge) => (
-          <AchievementCard key={badge.id} badge={badge}/>
-        ))}
-      </div>
-
-      {/* Expandable Milestone Window / Modal */}
-      {showMilestonesModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 ca-modal-backdrop"
-          onClick={() => setShowMilestonesModal(false)}
-        >
-          <div
-            className="panel-card w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b p-5 sm:p-6" style={{ borderColor: 'var(--ca-border)' }}>
-              <div className="flex items-center gap-3">
-                <Trophy size={18} strokeWidth={1.5} className="text-muted shrink-0" />
-                <div>
-                  <h3 className="text-base font-medium text-primary">All milestone achievements</h3>
-                  <p className="text-xs text-muted mt-0.5">
-                    {unlockedCount} of {achievements.length} badges unlocked across speed, streak, difficulty, and breadth
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowMilestonesModal(false)}
-                className="rounded-lg p-2 text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)] transition-colors"
-                aria-label="Close dialog"
-              >
-                <X size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-2 border-b px-5 py-3 text-xs overflow-x-auto" style={{ borderColor: 'var(--ca-border)' }}>
-              <button
-                type="button"
-                onClick={() => setMilestoneTab('all')}
-                className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'all' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'}`}
-              >
-                All ({achievements.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setMilestoneTab('unlocked')}
-                className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'unlocked' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'}`}
-              >
-                Unlocked ({unlockedCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setMilestoneTab('in_progress')}
-                className={`apple-press px-3 py-1.5 rounded-lg font-medium transition-colors ${milestoneTab === 'in_progress' ? 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]' : 'text-muted hover:text-primary hover:bg-[var(--ca-surface-muted)]'}`}
-              >
-                Locked / In Progress ({achievements.length - unlockedCount})
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredMilestones.map((badge) => (
-                  <AchievementCard key={badge.id} badge={badge} />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
   </div>;
 }
 
@@ -908,51 +635,6 @@ function SubmissionTrendChart({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function AchievementCard({ badge }: { badge: MilestoneAchievement }) {
-  const iconMap: Record<MilestoneAchievement['category'], ReactNode> = {
-    solved: <CheckCircle2 size={16} strokeWidth={1.5}/>,
-    streak: <Flame size={16} strokeWidth={1.5}/>,
-    difficulty: <Target size={16} strokeWidth={1.5}/>,
-    breadth: <Compass size={16} strokeWidth={1.5}/>,
-    speed: <Zap size={16} strokeWidth={1.5}/>,
-    daily: <Trophy size={16} strokeWidth={1.5}/>,
-  };
-  const pct = badge.target > 0 ? Math.min(100, Math.round((badge.progress / badge.target) * 100)) : 0;
-  return (
-    <div className={`achievement-card flex flex-col justify-between rounded-xl p-4 ${badge.unlocked ? 'achievement-card-unlocked' : 'opacity-80'}`}>
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className={`flex h-8 w-8 items-center justify-center rounded-lg border ${badge.unlocked ? 'border-[var(--ca-border)] bg-[var(--ca-surface)] text-primary' : 'border-transparent bg-[var(--ca-surface)] text-muted'}`}>
-            {badge.unlocked ? iconMap[badge.category] : <Lock size={14} strokeWidth={1.5}/>}
-          </span>
-          {badge.unlocked && (
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-              Unlocked
-            </span>
-          )}
-        </div>
-        <p className="mt-3 text-xs font-medium text-primary">{badge.title}</p>
-        <p className="mt-1 text-xs leading-4 text-muted">{badge.description}</p>
-      </div>
-      <div className="mt-3">
-        <div className="mb-1 flex items-center justify-between text-xs font-medium text-muted tabular-nums">
-          <span>{badge.unlocked ? 'Completed' : 'Progress'}</span>
-          <span>{badge.progressLabel}</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--ca-surface)' }}>
-          <div
-            className="h-full rounded-full transition-[width] duration-300"
-            style={{
-              width: `${pct}%`,
-              background: badge.unlocked ? '#16a34a' : 'var(--ca-accent-solid)',
-            }}
-          />
-        </div>
-      </div>
     </div>
   );
 }

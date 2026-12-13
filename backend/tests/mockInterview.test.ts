@@ -17,6 +17,24 @@ import { planInterviewWithGemini } from '../src/services/ai/mockInterview/planIn
 import { runNextTurnWithGemini } from '../src/services/ai/mockInterview/nextTurn.js';
 import { sanitizeParsedResume } from '../src/services/ai/mockInterview/sanitizeResume.js';
 import { MockInterviewStore } from '../src/services/ai/mockInterview/store.js';
+import { recommendPanelSize, recommendSetup } from '../src/services/ai/mockInterview/recommendSetup.js';
+
+test('matches saved resumes by role and lets a preferred attachment take precedence', () => {
+  const makeResume = (id: string, title: string, date: string) => ({
+    id, fileName: id + '.pdf', createdAt: date,
+    parsed: { name: '', summary: null, experience: [{ title, company: '', dates: '', bullets: [] }], projects: [], skills: [] },
+  } as Awaited<ReturnType<MockInterviewStore['listResumes']>>[number]);
+  const resumes = [makeResume('frontend', 'Junior Frontend Engineer', '2025-01-01'), makeResume('manager', 'Engineering Manager', '2026-01-01')];
+  const matched = recommendSetup(resumes, undefined, 'Frontend Engineer', 'React', false);
+  assert.equal(matched.resumeId, 'frontend');
+  assert.equal(matched.settings.format, 'one_on_one');
+  const attached = recommendSetup(resumes, 'manager', 'Frontend Engineer', '', false);
+  assert.equal(attached.resumeId, 'manager');
+  assert.equal(attached.settings.interviewType, 'behavioral');
+  assert.equal(recommendSetup(resumes, 'manager', '', '', true).resumeId, null);
+  assert.equal(recommendPanelSize('Junior Engineer', 'junior'), 2);
+  assert.equal(recommendPanelSize('Engineering Manager', 'senior'), 3);
+});
 
 function makeMockProvider(handler: (params: GenerateParams, callIdx: number) => string): AiProvider {
   let calls = 0;

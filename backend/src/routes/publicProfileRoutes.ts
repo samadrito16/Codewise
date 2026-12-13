@@ -27,7 +27,6 @@ router.get('/profile/:identifier', (req: Request, res: Response) => {
       name: profile.name,
       avatarColor: profile.avatarColor,
       avatarMode: profile.avatarMode,
-      certificates: profile.certificates, // certificates earned remain officially verifiable
       message: 'This user has set their profile visibility to private.',
     });
     return;

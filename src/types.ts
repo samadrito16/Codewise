@@ -141,7 +141,6 @@ export interface PrivacySettings {
   showSocials: boolean;
   showHeatmap: boolean;
   showSolvedProblems: boolean;
-  showAchievements: boolean;
 }
 
 export type ThemeMode = 'dark' | 'light';
@@ -192,66 +191,6 @@ export interface AdminImportResponse {
   rejected: { row: number; label: string; reasons: string[] }[];
 }
 
-export interface CertificateMetrics {
-  solvedCount: number;
-  mediumCount: number;
-  hardCount: number;
-  rankPercentile?: number;
-}
-
-export interface IssuedCertificate {
-  id: string;
-  userId: string;
-  recipientName: string;
-  trackId: string;
-  title: string;
-  description: string;
-  issueDate: string;
-  expiryDate?: string;
-  credentialHash: string;
-  skills: string[];
-  metrics: CertificateMetrics;
-}
-
-export interface CertificateTrack {
-  id: string;
-  title: string;
-  description: string;
-  requiredSolved: number;
-  requiredMedium: number;
-  requiredHard: number;
-  skills: string[];
-  isEligible: boolean;
-  progressPct: number;
-  currentSolved: number;
-  currentMedium: number;
-  currentHard: number;
-}
-
-export interface VerifiedBadge {
-  id: string;
-  title: string;
-  description: string;
-  category: 'milestone' | 'mastery' | 'streak' | 'interview';
-  tier: 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
-  unlocked: boolean;
-  unlockedAt?: string;
-  verificationHash?: string;
-  progress: number;
-  target: number;
-  progressLabel: string;
-}
-
-export interface PublicProfileBadge {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  tier: string;
-  unlockedAt: string;
-  verificationHash: string;
-}
-
 export interface PublicProfileData {
   id: string;
   handle: string;
@@ -275,8 +214,6 @@ export interface PublicProfileData {
     points: number;
     streak: number;
   };
-  badges: PublicProfileBadge[];
-  certificates: IssuedCertificate[];
   isPrivate?: boolean;
 }
 

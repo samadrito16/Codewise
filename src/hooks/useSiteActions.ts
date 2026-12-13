@@ -161,7 +161,7 @@ export function useSiteActions(scope: string, signedIn: boolean, enabled: boolea
           stage(action);
           const message = action.value === 'public'
             ? 'Make your account profile public? Other people can see your bio, progress stats, and badges.'
-            : 'Make your account profile private? Basic profile details and verifiable certificates remain visible.';
+            : 'Make your account profile private? Basic profile details can remain visible.';
           report(source === 'live' ? message + ' Say yes to confirm, or say cancel.' : message);
         }
         return true;

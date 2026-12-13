@@ -4,7 +4,6 @@ import Editor, { type OnMount } from '@monaco-editor/react';
 import {
   ArrowLeft,
   CheckCircle2,
-  Circle,
   Clock,
   FolderGit2,
   LoaderCircle,
@@ -23,7 +22,6 @@ import {
   saveProjectCodeDraft,
   saveProjectLanguage,
   toggleProjectCompleted,
-  toggleProjectMilestone,
 } from '../lib/projectsProgress';
 import { useApp } from '../context/AppContext';
 import { useEditorPreferences } from '../hooks/useEditorPreferences';
@@ -146,9 +144,7 @@ export default function ProjectWorkspace() {
     );
   }
 
-  const completedMilestoneIds = store.completedMilestones[project.slug] ?? [];
   const isCompleted = store.completedProjects.includes(project.slug);
-  const milestonePct = Math.round((completedMilestoneIds.length / project.milestones.length) * 100);
 
   function handleLanguageChange(nextLang: ProjectLanguage) {
     if (!project) return;
@@ -280,7 +276,7 @@ export default function ProjectWorkspace() {
 
       {/* Main Split Workspace */}
       <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-[360px_1fr]">
-        {/* Left Pane: Brief, Milestones & Sample Stdin */}
+        {/* Left Pane: Brief & Sample Stdin */}
         <aside
           className="flex flex-col gap-5 overflow-y-auto border-b lg:border-b-0 lg:border-r p-5"
           style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface)' }}
@@ -302,53 +298,6 @@ export default function ProjectWorkspace() {
               <span className="text-secondary">{project.coreFocus}</span>
             </div>
           </div>
-
-          {/* Interactive Milestone Checklist */}
-          <section className="space-y-3" aria-label="Project milestones">
-            <div className="flex items-center justify-between text-xs">
-              <h2 className="font-semibold text-primary">Milestones</h2>
-              <span className="font-mono text-muted tabular-nums">
-                {completedMilestoneIds.length} / {project.milestones.length}
-              </span>
-            </div>
-            <div className="progress-track h-1.5">
-              <div className="progress-fill" style={{ width: `${milestonePct}%` }} />
-            </div>
-
-            <div className="space-y-2">
-              {project.milestones.map((milestone) => {
-                const checked = completedMilestoneIds.includes(milestone.id);
-                return (
-                  <button
-                    key={milestone.id}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    onClick={() => setStore(toggleProjectMilestone(project.slug, milestone.id))}
-                    className="apple-press flex w-full items-start gap-2.5 rounded-xl border p-3 text-left transition-colors hover:border-[var(--ca-border-strong)]"
-                    style={{
-                      borderColor: checked ? 'color-mix(in srgb, var(--ca-accent-solid) 35%, var(--ca-border))' : 'var(--ca-border)',
-                      background: checked
-                        ? 'color-mix(in srgb, var(--ca-accent-solid) 6%, var(--ca-surface))'
-                        : 'var(--ca-surface-muted)',
-                    }}
-                  >
-                    {checked ? (
-                      <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-500" />
-                    ) : (
-                      <Circle size={15} className="mt-0.5 shrink-0 text-muted" />
-                    )}
-                    <div className="min-w-0">
-                      <p className={`text-xs font-medium ${checked ? 'line-through text-muted' : 'text-primary'}`}>
-                        {milestone.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted leading-relaxed">{milestone.detail}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
 
           {/* Editable Stdin Box */}
           <section className="space-y-2">

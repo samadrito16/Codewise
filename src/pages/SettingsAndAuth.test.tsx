@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Auth from './Auth';
 import Settings from './Settings';
-import VerifiedBadgeCard from '../components/profile/VerifiedBadgeCard';
 
 const mockSetTheme = vi.fn();
 const mockSetPalette = vi.fn();
@@ -145,11 +144,9 @@ describe('Phase 6 — Settings, Auth & Profile Credentials', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Shared details' }));
     const contact = screen.getByText('Contact & identity');
-    const activity = screen.getByText('Activity & achievements');
     expect(contact.closest('details')?.open).toBe(false);
     fireEvent.click(contact);
     expect(contact.closest('details')?.open).toBe(true);
-    expect(activity.closest('details')?.open).toBe(false);
     fireEvent.click(screen.getByRole('switch', { name: 'Email address' }));
     expect(mockUpdatePrivacy).toHaveBeenLastCalledWith({ showEmail: true });
 
@@ -214,30 +211,6 @@ describe('Phase 6 — Settings, Auth & Profile Credentials', () => {
     expect(registerTab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByPlaceholderText('Your display name')).toBeTruthy();
     expect(screen.getByPlaceholderText('Confirm password')).toBeTruthy();
-  });
-
-  it('renders VerifiedBadgeCard without hardcoded indigo or slate styles', () => {
-    const { container } = render(
-      <VerifiedBadgeCard
-        badge={{
-          id: 'badge-streak',
-          title: '7-Day Streak',
-          description: 'Completed 7 consecutive days of practice.',
-          category: 'streak',
-          tier: 'gold',
-          unlocked: false,
-          progress: 3,
-          target: 7,
-          progressLabel: '3 / 7 days',
-        }}
-        profileUrl="https://Codewise.dev/u/ada"
-        isOwner={false}
-      />
-    );
-
-    expect(container.innerHTML).not.toMatch(LEGACY_COLOR_CLASS_RE);
-    expect(screen.getByText('7-Day Streak')).toBeTruthy();
-    expect(screen.getByText('3 / 7 days')).toBeTruthy();
   });
 
   it('sends a local test account directly to backend sign-in with Clerk enabled', async () => {

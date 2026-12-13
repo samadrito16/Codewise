@@ -24,6 +24,7 @@ import { ActiveInterviewRound } from '../types/interview';
 
 const baseMobileItems = [
   ['/dashboard', 'Overview'],
+  ['/year', 'Year Planner'],
   ['/mastery', 'Pattern Mastery'],
   ['/learning-paths', 'Learning Paths'],
   ['/editor', 'Code Editor'],
@@ -34,7 +35,6 @@ const baseMobileItems = [
   ['/interview', 'Coding Round'],
   ['/resume', 'Resume Analyzer'],
   ['/mock-interview', 'Mock Interview'],
-  ['/year', 'Year Planner'],
   ['/contests', 'Contests'],
   ['/leaderboard', 'Leaderboard'],
   ['/settings', 'Settings'],
@@ -56,7 +56,7 @@ export default function Layout() {
   const isInterviewHub = location.pathname === '/interview';
   const isInterviewReport = location.pathname.startsWith('/mock-interview/report/');
   const isResumeAnalyzer = location.pathname === '/resume';
-  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewReport || location.pathname === '/mock-interview/debrief' || isInterviewStudio || isContestArena || isResumeAnalyzer;
+  const isFullWidthPage = isYearPlanner || isInterviewHub || isInterviewReport || location.pathname === '/mock-interview' || location.pathname === '/mock-interview/debrief' || isInterviewStudio || isContestArena || isResumeAnalyzer;
   const isWorkspaceLike =
     isWorkspace || isEditor || isMasteryStudio || isReviewStudio || isInterviewStudio || isContestArena || isProjectWorkspace;
 

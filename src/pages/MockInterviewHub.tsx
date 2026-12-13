@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ClipboardList, Clock, FileText, GraduationCap, History, Layers3, Loader2, Mic, MicOff, Play, Rocket, Target, Trash2, Upload, Video, VideoOff } from 'lucide-react';
+import { AlertCircle, Briefcase, Check, ClipboardList, Clock, Code2, Github, Globe, GraduationCap, History, Layers3, Loader2, Mic, MicOff, Play, Rocket, Target, UserRound, Users, X, Trash2, Upload, Video, VideoOff } from 'lucide-react';
 import HubHeader from '../components/ui/HubHeader';
+import type { LucideIcon } from 'lucide-react';
 import { SpeakerContributions } from '../components/interview/SpeakerContributions';
 import InterviewerPersonaSelector from '../components/interview/InterviewerPersonaSelector';
 import { getInterviewFormat, INTERVIEW_FORMATS } from '../lib/mockInterviewFormats';
@@ -14,21 +15,65 @@ import { useLiveInterview } from '../hooks/useLiveInterview';
 import {
   mockInterviewApi,
   type InterviewFormat,
-  type InterviewLevel,
-  type InterviewType,
+  type InterviewSetupSettings,
   type StoredInterviewSession,
   type StoredResumeRecord,
 } from '../lib/mockInterviewApi';
 
-type GithubPreview = Awaited<ReturnType<typeof mockInterviewApi.inspectProfiles>>['github'];
-type LinkedinPreview = Awaited<ReturnType<typeof mockInterviewApi.inspectProfiles>>['linkedin'];
-type RepositoryPreview = Awaited<ReturnType<typeof mockInterviewApi.inspectProfiles>>['repository'];
-type ProjectPagePreview = Awaited<ReturnType<typeof mockInterviewApi.inspectProfiles>>['project'];
 type ProfileInspection = Awaited<ReturnType<typeof mockInterviewApi.inspectProfiles>>;
 
-function projectInputsKey(githubUrl: string, githubRepoUrl: string, projectUrl: string): string {
-  return [githubUrl.trim(), githubRepoUrl.trim(), projectUrl.trim()].join('\u0000');
+const DEFAULT_SETTINGS: InterviewSetupSettings = {
+  role: 'Software Engineer', level: 'mid', interviewType: 'mixed',
+  format: 'panel', companySimulation: 'big_tech_loop', voice: 'Charon',
+};
+
+function publicUrl(value: string) {
+  if (!value.trim()) return undefined;
+  try {
+    const url = new URL(value.trim().includes('://') ? value.trim() : 'https://' + value.trim());
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || !url.hostname.includes('.')) return undefined;
+    return url;
+  } catch {
+    return undefined;
+  }
 }
+
+export function classifyInterviewLinks(github: string, professional: string) {
+  const git = publicUrl(github);
+  const parts = git && ['github.com', 'www.github.com'].includes(git.hostname) ? git.pathname.split('/').filter(Boolean) : [];
+  const other = publicUrl(professional);
+  const linkedin = other && /(^|\.)linkedin\.com$/.test(other.hostname);
+  const values = {
+    githubUrl: parts.length === 1 ? 'https://github.com/' + parts[0] : undefined,
+    githubRepoUrl: parts.length >= 2 ? 'https://github.com/' + parts.slice(0, 2).join('/').replace(/\.git$/, '') : undefined,
+    linkedinUrl: linkedin ? other.href : undefined,
+    projectUrl: other && !linkedin ? other.href : undefined,
+  };
+  return {
+    ...values,
+    invalidGithub: Boolean(github.trim() && !values.githubUrl && !values.githubRepoUrl),
+    invalidProfessional: Boolean(professional.trim() && (!other || (linkedin && !other.pathname.startsWith('/in/')))),
+  };
+}
+
+const FORMAT_ICONS = { one_on_one: UserRound, panel: Users, stress: Target, group_discussion: Layers3, hr: Briefcase };
+const SIMULATION_ICONS = { leadership_principles: Target, big_tech_loop: Code2, startup_round: Rocket, campus_placement: GraduationCap };
+const SETUP_FIELD = 'mt-1 block w-full min-w-0 rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-sm text-primary';
+
+const SIMULATION_SUMMARIES: Record<CompanySimulation, string> = {
+  leadership_principles: 'Behavioral',
+  big_tech_loop: 'Full interview loop',
+  startup_round: 'Product and trade-offs',
+  campus_placement: 'Early-career',
+};
+
+const FORMAT_SUMMARIES: Record<InterviewFormat, string> = {
+  one_on_one: 'Focused conversation',
+  panel: '2–3 interviewers',
+  stress: 'Tough follow-ups',
+  group_discussion: 'Team discussion',
+  hr: 'Recruiter screen',
+};
 
 export default function MockInterviewHub() {
   const navigate = useNavigate();
@@ -41,60 +86,48 @@ export default function MockInterviewHub() {
     snapshots: Parameters<typeof mockInterviewApi.completeLiveInterview>[2];
     practiceSignals: Parameters<typeof mockInterviewApi.completeLiveInterview>[4];
   }>();
-  const [voice, setVoice] = useState('Charon');
-
   const [resumes, setResumes] = useState<StoredResumeRecord[]>([]);
   const [sessions, setSessions] = useState<StoredInterviewSession[]>([]);
-  const [role, setRole] = useState('Software Engineer');
-  const [level, setLevel] = useState<InterviewLevel>('mid');
-  const [interviewType, setInterviewType] = useState<InterviewType>('mixed');
-  const [format, setFormat] = useState<InterviewFormat>('panel');
+  const [suggestions, setSuggestions] = useState(DEFAULT_SETTINGS);
+  const [overrides, setOverrides] = useState<Partial<InterviewSetupSettings>>({});
+  const { role, level, interviewType, format, companySimulation, voice } = { ...suggestions, ...overrides };
+  const changeSetting = <K extends keyof InterviewSetupSettings>(key: K, value: InterviewSetupSettings[K]) =>
+    setOverrides(previous => ({ ...previous, [key]: value }));
   const live = useLiveInterview(format === 'panel' ? undefined : voice);
   const camera = useInterviewCamera(live.phase === 'ready');
-  const [companySimulation, setCompanySimulation] = useState<CompanySimulation>('big_tech_loop');
   const [personaId, setPersonaId] = useState<InterviewerPersonaId>('standard');
   const [practiceSignalsEnabled, setPracticeSignalsEnabled] = useState(false);
-  const [panelSize, setPanelSize] = useState<2 | 3>(3);
   const [activeSetup, setActiveSetup] = useState<StoredInterviewSession>();
-  const [resumeId, setResumeId] = useState(searchParams.get('resumeId') || '');
+  const [resumeChoice, setResumeChoice] = useState<string | null>();
+  const [matchedResumeId, setMatchedResumeId] = useState<string>();
   const [jobDescription, setJobDescription] = useState('');
-  const [githubUrl, setGithubUrl] = useState('');
-  const [githubRepoUrl, setGithubRepoUrl] = useState('');
-  const [projectUrl, setProjectUrl] = useState('');
-  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [github, setGithub] = useState('');
+  const [professional, setProfessional] = useState('');
   const [linkedinText, setLinkedinText] = useState('');
-  const [githubPreview, setGithubPreview] = useState<GithubPreview>(null);
-  const [repositoryPreview, setRepositoryPreview] = useState<RepositoryPreview>(null);
-  const [projectPreview, setProjectPreview] = useState<ProjectPagePreview>(null);
-  const [projectContextId, setProjectContextId] = useState('');
-  const [inspectedProjectInputs, setInspectedProjectInputs] = useState('');
-  const [linkedinPreview, setLinkedinPreview] = useState<LinkedinPreview>(null);
+  const [inspection, setInspection] = useState<{ key: string; result?: ProfileInspection }>();
+  const [suggestionStatus, setSuggestionStatus] = useState<'pending' | 'ready' | 'unavailable'>();
+  const [resetVersion, setResetVersion] = useState(0);
+  const linkedResumeId = searchParams.get('resumeId');
+  const preferredResumeId = resumeChoice === null ? undefined : resumeChoice ??
+    resumes.find(item => item.id === linkedResumeId)?.id;
+  const attachedResume = resumes.find(item => item.id === (preferredResumeId ?? matchedResumeId));
+  const resumeId = resumeChoice === null ? undefined : attachedResume?.id;
+  const links = useMemo(() => classifyInterviewLinks(github, professional), [github, professional]);
+  const { invalidGithub, invalidProfessional, githubUrl, githubRepoUrl, projectUrl, linkedinUrl } = links;
+  const profileKey = JSON.stringify([github, professional]);
+  const hasLinks = Boolean(githubUrl || githubRepoUrl || projectUrl || linkedinUrl) && !invalidGithub && !invalidProfessional;
+  const currentInspection = inspection?.key === profileKey ? inspection : undefined;
+  const profile = hasLinks ? currentInspection?.result : undefined;
+  const linkedinPreview = profile?.linkedin;
+  const roleHint = overrides.role ?? '';
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [inspecting, setInspecting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [reportFailed, setReportFailed] = useState(false);
   const [error, setError] = useState('');
   const [activeSessionId, setActiveSessionId] = useState('');
   const [activeLiveContextId, setActiveLiveContextId] = useState('');
-
-  const rememberProfileInspection = (result: ProfileInspection, inputKey: string) => {
-    setGithubPreview(result.github);
-    setRepositoryPreview(result.repository);
-    setProjectPreview(result.project);
-    setProjectContextId(result.projectContextId);
-    setInspectedProjectInputs(inputKey);
-    setLinkedinPreview(result.linkedin);
-  };
-
-  const invalidateProjectInspection = () => {
-    setGithubPreview(null);
-    setRepositoryPreview(null);
-    setProjectPreview(null);
-    setProjectContextId('');
-    setInspectedProjectInputs('');
-  };
 
   useEffect(() => () => reportRequest.current?.abort(), []);
 
@@ -103,8 +136,8 @@ export default function MockInterviewHub() {
     Promise.all([mockInterviewApi.listResumes(), mockInterviewApi.listSessions()])
       .then(([resumesData, sessionsData]) => {
         if (!active) return;
-        setResumes(resumesData.resumes);
-        if (!searchParams.get('resumeId') && resumesData.resumes[0]) setResumeId(resumesData.resumes[0].id);
+        setResumes(previous => [...previous, ...resumesData.resumes.filter(item => !previous.some(existing => existing.id === item.id))]);
+        setMatchedResumeId(resumesData.resumes[0]?.id);
         setSessions(sessionsData.sessions);
       })
       .catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : 'Failed to load mock interviews.'); })
@@ -119,7 +152,9 @@ export default function MockInterviewHub() {
     try {
       const { resume } = await mockInterviewApi.uploadResume(file);
       setResumes((previous) => [resume, ...previous.filter((item) => item.id !== resume.id)]);
-      setResumeId(resume.id);
+      setResumeChoice(resume.id);
+      setOverrides({});
+      setSuggestionStatus('pending');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not upload resume.');
     } finally {
@@ -127,43 +162,53 @@ export default function MockInterviewHub() {
     }
   };
 
-  const inspectProfiles = async () => {
-    setError('');
-    setInspecting(true);
-    try {
-      const inputKey = projectInputsKey(githubUrl, githubRepoUrl, projectUrl);
-      const result = await mockInterviewApi.inspectProfiles({
-        githubUrl: githubUrl || undefined,
-        githubRepoUrl: githubRepoUrl || undefined,
-        projectUrl: projectUrl || undefined,
-        linkedinUrl: linkedinUrl || undefined,
-      });
-      rememberProfileInspection(result, inputKey);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not inspect profiles.');
-    } finally {
-      setInspecting(false);
+  useEffect(() => {
+    if (!hasLinks) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void mockInterviewApi.inspectProfiles({ githubUrl, githubRepoUrl, projectUrl, linkedinUrl })
+        .then(result => { if (active) setInspection({ key: profileKey, result }); })
+        .catch(() => { if (active) setInspection({ key: profileKey }); });
+    }, 450);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [hasLinks, profileKey, githubUrl, githubRepoUrl, projectUrl, linkedinUrl]);
+
+  useEffect(() => {
+    if (uploading || (!preferredResumeId && (loading || (hasLinks && !currentInspection)))) return;
+    if ((!resumes.length || resumeChoice === null) && !profile && !jobDescription.trim() && !linkedinText.trim()) {
+      setSuggestions(DEFAULT_SETTINGS);
+      setSuggestionStatus(undefined);
+      return;
     }
-  };
+    const controller = new AbortController();
+    setSuggestionStatus('pending');
+    const timer = window.setTimeout(() => {
+      const context = [
+        jobDescription, linkedinText, profile?.linkedin?.summary, profile?.github?.bio,
+        profile?.github?.repos.map(repo => [repo.name, repo.language, ...repo.topics].join(' ')).join(' '),
+        profile?.repository?.fullName, profile?.repository?.description, profile?.repository?.language,
+        profile?.project?.title, profile?.project?.description,
+      ].filter(Boolean).join(' ').slice(0, 12000);
+      void mockInterviewApi.recommendLiveInterview({
+        resumeId: preferredResumeId, withoutResume: resumeChoice === null, roleHint, context,
+      }, controller.signal).then(result => {
+        if (controller.signal.aborted) return;
+        setMatchedResumeId(result.resumeId ?? undefined);
+        setSuggestions(result.settings);
+        setSuggestionStatus('ready');
+      }).catch(() => { if (!controller.signal.aborted) setSuggestionStatus('unavailable'); });
+    }, 300);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [loading, uploading, resumes.length, preferredResumeId, resumeChoice, roleHint, jobDescription,
+    linkedinText, profile, hasLinks, currentInspection, resetVersion]);
 
   const handleStart = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (starting || uploading || loading || invalidGithub || invalidProfessional || (hasLinks && !currentInspection) || suggestionStatus === 'pending') return;
     live.primeAudio?.();
     setError('');
     setStarting(true);
     try {
-      let currentProjectContextId = projectContextId;
-      const inputKey = projectInputsKey(githubUrl, githubRepoUrl, projectUrl);
-      if ((githubUrl || githubRepoUrl || projectUrl) && inspectedProjectInputs !== inputKey) {
-        const inspection = await mockInterviewApi.inspectProfiles({
-          githubUrl: githubUrl || undefined,
-          githubRepoUrl: githubRepoUrl || undefined,
-          projectUrl: projectUrl || undefined,
-          linkedinUrl: linkedinUrl || undefined,
-        });
-        rememberProfileInspection(inspection, inputKey);
-        currentProjectContextId = inspection.projectContextId;
-      }
       const { session, liveContextId } = await mockInterviewApi.prepareLiveInterview({
         resumeId: resumeId || undefined,
         role,
@@ -173,14 +218,13 @@ export default function MockInterviewHub() {
         practiceSignalsEnabled,
         format,
         companySimulation,
-        panelSize: format === 'panel' ? panelSize : undefined,
         jobDescription: jobDescription || undefined,
         githubUrl: githubUrl || undefined,
         githubRepoUrl: githubRepoUrl || undefined,
         projectUrl: projectUrl || undefined,
-        projectContextId: currentProjectContextId || undefined,
+        projectContextId: profile?.projectContextId,
         linkedinUrl: linkedinUrl || undefined,
-        linkedinText: linkedinText || undefined,
+        linkedinText: linkedinPreview?.status === 'blocked' ? linkedinText || undefined : undefined,
         linkedinSummary: linkedinPreview?.status === 'ok' ? linkedinPreview : undefined,
       });
       setActiveSessionId(session.id);
@@ -278,10 +322,10 @@ export default function MockInterviewHub() {
     : live.muted ? 'Microphone muted' : 'Your turn';
 
   return (
-    <div className="page-content mx-auto w-full max-w-[1440px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 space-y-8">
+    <div className={liveActive ? "page-content mx-auto w-full max-w-[1440px] space-y-4 px-4 pb-8 pt-4 sm:px-6 lg:px-8" : "w-full space-y-4"}>
       <HubHeader
         title="Live Interview"
-        description="Practice leadership, big-tech, startup, and campus-placement interviews with real-time voice and transcript-based coaching."
+        description="Practice voice-led interviews with live coaching and a private report."
         actions={(
           <button type="button" onClick={() => navigate('/mock-interview/debrief')} className="inline-flex items-center gap-2 rounded-xl border border-[var(--ca-border)] px-3.5 py-2 text-sm font-medium text-primary hover:border-[var(--ca-border-strong)]">
             <ClipboardList size={16} /> Post-interview debrief
@@ -384,200 +428,116 @@ export default function MockInterviewHub() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleStart} className="lg:col-span-7 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 space-y-5">
-            <fieldset className="space-y-3">
-              <legend className="mb-1 text-sm font-semibold text-primary">Company-style simulation</legend>
-              <p className="text-xs text-muted">Choose the interview style. You can still tailor the role, seniority, focus, and format below.</p>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                {(Object.keys(COMPANY_INTERVIEW_SIMULATIONS) as CompanySimulation[]).map((option) => {
-                  const simulation = COMPANY_INTERVIEW_SIMULATIONS[option];
-                  const selected = option === companySimulation;
-                  const Icon = option === 'leadership_principles' ? Target
-                    : option === 'big_tech_loop' ? Layers3
-                    : option === 'startup_round' ? Rocket : GraduationCap;
-                  return (
-                    <label
-                      key={option}
-                      className={`relative flex cursor-pointer flex-col gap-3 rounded-xl border p-3 transition-colors ${selected ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface-muted)]' : 'border-[var(--ca-border)] hover:border-[var(--ca-border-strong)]'}`}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${selected ? 'text-white' : 'text-[var(--ca-accent-solid)]'}`} style={selected ? { backgroundColor: 'var(--ca-accent-solid)' } : { backgroundColor: 'var(--ca-surface-muted)' }}>
-                          <Icon size={16} />
-                        </span>
-                        <input
-                          type="radio"
-                          name="companySimulation"
-                          value={option}
-                          checked={selected}
-                          onChange={() => {
-                            setCompanySimulation(option);
-                            setInterviewType(simulation.focus);
-                            setFormat(option === 'big_tech_loop' ? 'panel' : 'one_on_one');
-                            if (option === 'big_tech_loop') setPanelSize(3);
-                            if (option === 'campus_placement') setLevel('intern');
-                          }}
-                          aria-label={simulation.label}
-                        />
-                      </span>
-                      <span>
-                        <span className="block text-xs font-semibold text-primary">{simulation.label}</span>
-                        <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-muted">{simulation.category}</span>
-                      </span>
-                      <span className="text-[11px] leading-relaxed text-secondary">{simulation.description}</span>
-                      {simulation.recommended && <span className="self-start rounded-full px-2 py-0.5 text-[9px] font-semibold" style={{ color: 'var(--ca-accent-solid)', backgroundColor: 'var(--ca-surface)' }}>Suggested</span>}
-                    </label>
-                  );
-                })}
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(14rem,1fr)]">
+          <form onSubmit={handleStart} className="min-w-0 space-y-4 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 sm:p-5">
+            <section aria-labelledby="interview-resume-heading">
+              <h2 id="interview-resume-heading" className="mb-2 text-sm font-semibold text-primary">Resume</h2>
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-[var(--ca-border-strong)] px-3 py-2">
+                <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={event => {
+                  void uploadResume(event.target.files?.[0]);
+                  event.target.value = '';
+                }} />
+                <div className="min-w-0 flex-1 text-sm text-secondary">
+                  {attachedResume && resumeId ? <span className="block truncate" title={attachedResume.fileName}>{attachedResume.fileName}</span> : 'PDF, DOCX, or TXT'}
+                </div>
+                <button type="button" disabled={uploading || starting} onClick={() => fileInputRef.current?.click()} className="btn-secondary inline-flex items-center gap-2 text-xs">
+                  {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                  {uploading ? 'Parsing resume…' : resumeId ? 'Replace resume' : 'Attach resume'}
+                </button>
+                {resumeId && <button type="button" disabled={uploading || starting} aria-label="Remove resume" onClick={() => setResumeChoice(null)} className="btn-ghost p-2"><X size={16} /></button>}
               </div>
+            </section>
+
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-semibold text-primary">Professional profiles <span className="font-normal text-muted">(optional)</span></legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="min-w-0 text-xs font-medium text-secondary">
+                  <span className="inline-flex items-center gap-1.5"><Github size={14} /> GitHub</span>
+                  <input value={github} maxLength={460} aria-invalid={invalidGithub} inputMode="url" placeholder="GitHub profile or repository" className={SETUP_FIELD} onChange={event => { setInspection(undefined); setGithub(event.target.value); }} />
+                  {invalidGithub && <span className="mt-1 block text-rose-500">Enter a GitHub profile or repository URL.</span>}
+                </label>
+                <label className="min-w-0 text-xs font-medium text-secondary">
+                  <span className="inline-flex items-center gap-1.5"><Globe size={14} /> LinkedIn / Portfolio</span>
+                  <input value={professional} maxLength={460} aria-invalid={invalidProfessional} inputMode="url" placeholder="LinkedIn profile or portfolio URL" className={SETUP_FIELD} onChange={event => { setInspection(undefined); setLinkedinText(''); setProfessional(event.target.value); }} />
+                  {invalidProfessional && <span className="mt-1 block text-rose-500">Enter a LinkedIn profile or public portfolio URL.</span>}
+                </label>
+              </div>
+              {hasLinks && <p role="status" className="mt-2 text-xs text-muted">{!currentInspection ? 'Reading profile links…'
+                : !profile ? 'Profile details unavailable. You can still start.'
+                : linkedinPreview?.status === 'blocked' ? 'LinkedIn details unavailable. You can paste profile text below.'
+                : profile.github?.status === 'ok' || profile.repository || (profile.project && !profile.project.warning) || linkedinPreview?.status === 'ok'
+                  ? 'Profile context available.' : 'Profile details unavailable. You can still start.'}</p>}
+              {linkedinPreview?.status === 'blocked' && <label className="mt-2 block text-xs font-medium text-secondary">LinkedIn profile text (optional)
+                <textarea value={linkedinText} maxLength={12000} rows={2} className={SETUP_FIELD} onChange={event => setLinkedinText(event.target.value)} />
+              </label>}
             </fieldset>
 
-            <fieldset className="space-y-3">
-              <legend className="mb-1 text-sm font-semibold text-primary">Interview format</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(Object.keys(INTERVIEW_FORMATS) as InterviewFormat[]).map((option) => (
-                  <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2.5 ${option === format ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface-muted)]' : 'border-[var(--ca-border)]'}`}>
-                    <input type="radio" name="interviewFormat" value={option} checked={option === format} onChange={() => setFormat(option)} className="mt-0.5" />
-                    <span>
-                      <span className="block text-xs font-semibold text-primary">{INTERVIEW_FORMATS[option].label}</span>
-                      <span className="block text-xs leading-relaxed text-muted">{INTERVIEW_FORMATS[option].detail}</span>
-                    </span>
-                  </label>
-                ))}
+            <section aria-labelledby="interview-settings-heading" className="space-y-3 border-t border-[var(--ca-border)] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 id="interview-settings-heading" className="text-sm font-semibold text-primary">Interview settings</h2>
+                  {suggestionStatus === 'ready' && Object.keys(overrides).length < 6 && <span className="rounded bg-[var(--ca-surface-muted)] px-1.5 py-0.5 text-xs text-muted">Suggested</span>}
+                  {suggestionStatus === 'pending' && <span role="status" className="text-xs text-muted">Updating suggestions…</span>}
+                  {suggestionStatus === 'unavailable' && <span role="status" className="text-xs text-muted">Suggestions unavailable</span>}
+                </div>
+                <button type="button" className="btn-ghost text-xs" onClick={() => { setOverrides({}); setResetVersion(value => value + 1); }}>Reset suggestions</button>
               </div>
-              {format === 'panel' && (
-                <p className="text-xs text-muted">Each panelist has a distinct AI voice. They react to one another and test how you weigh competing priorities.</p>
-              )}
-              {format === 'group_discussion' && (
-                <p className="text-xs text-muted">AI participants share a voice and introduce themselves by name when they speak.</p>
-              )}
-              {format === 'panel' && (
-                <label className="block text-xs font-medium text-secondary">
-                  Panel size
-                  <select value={panelSize} onChange={(event) => setPanelSize(event.target.value === '2' ? 2 : 3)} className="ml-3 rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-primary">
-                    <option value={2}>2 interviewers</option><option value={3}>3 interviewers</option>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <label className="text-xs font-medium text-secondary">Target Role
+                  <input required minLength={2} maxLength={100} value={role} className={SETUP_FIELD} onChange={event => changeSetting('role', event.target.value)} />
+                </label>
+                <label className="text-xs font-medium text-secondary">Experience Level
+                  <select value={level} className={SETUP_FIELD} onChange={event => changeSetting('level', event.target.value as InterviewSetupSettings['level'])}>
+                    <option value="intern">Intern</option><option value="junior">Junior</option><option value="mid">Mid-Level</option><option value="senior">Senior</option><option value="staff">Staff / Principal</option>
                   </select>
                 </label>
-              )}
-            </fieldset>
-            {format !== 'panel' && format !== 'group_discussion' && (
-              <InterviewerPersonaSelector value={personaId} onChange={setPersonaId} />
-            )}
-            <label className="flex items-start gap-3 rounded-xl border p-4 text-xs text-secondary" style={{ borderColor: 'var(--ca-border)', backgroundColor: 'var(--ca-surface)' }}>
-              <input
-                type="checkbox"
-                checked={practiceSignalsEnabled}
-                onChange={(event) => setPracticeSignalsEnabled(event.target.checked)}
-                className="mt-0.5 accent-[var(--ca-accent-solid)]"
-              />
-              <span>
-                <span className="block font-medium text-primary">Include optional speech-timing practice signals</span>
-                <span className="mt-1 block leading-relaxed">Your private report can show response timing and changes in speaking pace with transcript evidence. This is optional practice feedback; no raw audio is saved, and the observations do not change your interview score.</span>
-              </span>
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="space-y-1.5 text-xs font-medium text-secondary">Target Role
-                <input required value={role} onChange={(event) => setRole(event.target.value)} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary" />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-secondary">Experience Level
-                <select value={level} onChange={(event) => setLevel(event.target.value as InterviewLevel)} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary">
-                  <option value="intern">Intern</option><option value="junior">Junior</option><option value="mid">Mid-Level</option><option value="senior">Senior</option><option value="staff">Staff / Principal</option>
-                </select>
-              </label>
-              {format !== 'hr' && <label className="space-y-1.5 text-xs font-medium text-secondary">Interview Focus
-                <select value={interviewType} onChange={(event) => setInterviewType(event.target.value as InterviewType)} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary">
-                  <option value="mixed">Mixed</option><option value="technical">Technical Deep Dive</option><option value="system_design">System Design</option><option value="behavioral">Behavioral</option>
-                </select>
-              </label>}
-              <label className="space-y-1.5 text-xs font-medium text-secondary">Resume
-                <select value={resumeId} onChange={(event) => setResumeId(event.target.value)} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary">
-                  <option value="">No resume</option>{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.fileName}</option>)}
-                </select>
-              </label>
-            </div>
-
-            <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={(event) => void uploadResume(event.target.files?.[0])} />
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-xl border border-[var(--ca-border)] px-3.5 py-2 text-xs font-medium text-primary">
-              {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} Upload Resume (PDF/DOCX/TXT)
-            </button>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="space-y-1.5 text-xs font-medium text-secondary">GitHub Profile (optional)
-                <input value={githubUrl} onChange={(event) => { setGithubUrl(event.target.value); invalidateProjectInspection(); }} placeholder="https://github.com/username" className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary" />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-secondary">Public Repository (optional)
-                <input value={githubRepoUrl} onChange={(event) => { setGithubRepoUrl(event.target.value); invalidateProjectInspection(); }} placeholder="https://github.com/owner/repository" className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary" />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-secondary">Live Project or Portfolio URL (optional)
-                <input value={projectUrl} onChange={(event) => { setProjectUrl(event.target.value); invalidateProjectInspection(); }} placeholder="https://your-project.example" className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary" />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-secondary">LinkedIn Profile URL (optional)
-                <input value={linkedinUrl} onChange={(event) => setLinkedinUrl(event.target.value)} placeholder="https://linkedin.com/in/username" className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2.5 text-sm text-primary" />
-              </label>
-            </div>
-            <p className="text-xs leading-relaxed text-muted">A GitHub profile lets the interviewer inspect its public repositories; you can also choose a specific repository or deployed project. PR and file questions are matched to the GitHub profile you provide. Without that match, the interviewer asks what you personally built before probing.</p>
-
-            <button type="button" onClick={() => void inspectProfiles()} disabled={inspecting} className="inline-flex items-center gap-2 rounded-xl border border-[var(--ca-border)] px-3.5 py-2 text-xs font-medium text-primary">
-              {inspecting ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} Inspect GitHub & Project
-            </button>
-
-            {githubPreview?.status === 'ok' && (
-              <div className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3 text-xs text-secondary">
-                GitHub: {githubPreview.username} · {githubPreview.publicRepos} public repos · {githubPreview.repos.map((repo) => repo.name).join(', ') || 'No public repositories'}
+                {format !== 'hr' && <label className="text-xs font-medium text-secondary">Interview Focus
+                  <select value={interviewType} className={SETUP_FIELD} onChange={event => changeSetting('interviewType', event.target.value as InterviewSetupSettings['interviewType'])}>
+                    <option value="mixed">Mixed</option><option value="technical">Technical Deep Dive</option><option value="system_design">System Design</option><option value="behavioral">Behavioral</option>
+                  </select>
+                </label>}
               </div>
-            )}
-            {githubPreview?.warning && <p className="text-xs text-amber-400">{githubPreview.warning}</p>}
-            {repositoryPreview && (
-              <div className="space-y-1 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3 text-xs text-secondary">
-                <p className="font-semibold text-primary">Repository deep-dive: {repositoryPreview.fullName}</p>
-                <p>{repositoryPreview.authoredPullRequests.length
-                  ? `Profile-attributed PRs: ${repositoryPreview.authoredPullRequests.map((pull) => `#${pull.number} ${pull.title}`).join(' · ')}`
-                  : `Repository contribution status: ${repositoryPreview.authorship.replace(/_/g, ' ')}.`}</p>
-                {repositoryPreview.architectureFiles.length > 0 && <p>Architecture/schema files: {repositoryPreview.architectureFiles.map((file) => `${file.path}${file.accountAttributed ? ' · profile-attributed' : ''}`).join(' · ')}</p>}
-                <p className="text-muted">{repositoryPreview.note}</p>
-              </div>
-            )}
-            {projectPreview && (
-              <div className="space-y-1 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3 text-xs text-secondary">
-                <p className="font-semibold text-primary">Live project: {projectPreview.title || projectPreview.url}</p>
-                {projectPreview.description && <p>{projectPreview.description}</p>}
-                {projectPreview.linkedRepositories.length > 0 && <p>Linked source: {projectPreview.linkedRepositories.join(' · ')}</p>}
-                {projectPreview.warning && <p className="text-amber-400">{projectPreview.warning}</p>}
-              </div>
-            )}
-            {linkedinPreview?.status === 'blocked' && (
-              <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
-                <p className="text-xs text-amber-300">{linkedinPreview.message}</p>
-                <label className="block text-xs font-medium text-secondary">Paste LinkedIn Profile Text (optional)
-                  <textarea value={linkedinText} onChange={(event) => setLinkedinText(event.target.value)} rows={5} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3 text-sm text-primary" />
+              <SetupChoices label="Company-style simulation" name="companySimulation" value={companySimulation} options={COMPANY_INTERVIEW_SIMULATIONS} summaries={SIMULATION_SUMMARIES} icons={SIMULATION_ICONS} onChange={value => changeSetting('companySimulation', value)} />
+              <SetupChoices label="Interview format" name="interviewFormat" value={format} options={INTERVIEW_FORMATS} summaries={FORMAT_SUMMARIES} icons={FORMAT_ICONS} onChange={value => changeSetting('format', value)} />
+              {format !== 'panel' && format !== 'group_discussion' && <InterviewerPersonaSelector value={personaId} onChange={setPersonaId} compact />}
+            </section>
+
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="mb-2 text-sm font-semibold text-primary">Additional settings</legend>
+              <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <label className="text-xs font-medium text-secondary">Job description (optional)
+                  <textarea value={jobDescription} maxLength={8000} onChange={event => setJobDescription(event.target.value)} rows={2} className={SETUP_FIELD} />
                 </label>
+                {format !== 'panel' && <label className="text-xs font-medium text-secondary">Interviewer voice
+                  <select value={voice} onChange={event => changeSetting('voice', event.target.value)} className={SETUP_FIELD}>
+                    <option value="Charon">Charon</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option>
+                  </select>
+                </label>}
               </div>
-            )}
+              <label className="flex items-start gap-2 text-xs text-secondary">
+                <input type="checkbox" checked={practiceSignalsEnabled} onChange={event => setPracticeSignalsEnabled(event.target.checked)} className="mt-0.5 accent-[var(--ca-accent-solid)]" />
+                <span><span className="font-medium text-primary">Include speech-timing practice signals</span>{' '}
+                  <span className="text-muted">Adds timing and pace to your private report. No raw audio is saved.</span>
+                </span>
+              </label>
+            </fieldset>
 
-            {format !== 'panel' && <label className="block space-y-1.5 text-xs font-medium text-secondary">Interviewer voice
-              <select value={voice} onChange={event => setVoice(event.target.value)} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3.5 py-2 text-sm text-primary">
-                <option value="Charon">Charon</option>
-                <option value="Aoede">Aoede</option>
-                <option value="Puck">Puck</option>
-              </select>
-            </label>}
-            <label className="block space-y-1.5 text-xs font-medium text-secondary">Optional Job Description
-              <textarea value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} rows={3} className="mt-1.5 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-3 text-sm text-primary" />
-            </label>
-
-            <button type="submit" disabled={starting} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-white disabled:opacity-60" style={{ backgroundColor: 'var(--ca-accent-solid)' }}>
-              {starting ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Start Live Mock Interview
-            </button>
+            <div className="sticky bottom-0 z-10 flex justify-end border-t border-[var(--ca-border)] bg-[var(--ca-surface)] py-2">
+              <button type="submit" disabled={starting || uploading || loading || invalidGithub || invalidProfessional || (hasLinks && !currentInspection) || suggestionStatus === 'pending'} className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-60">
+                {starting ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Start Live Mock Interview
+              </button>
+            </div>
           </form>
 
-          <div className="lg:col-span-5 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 space-y-4">
+          <div className="min-w-0 self-start rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3 lg:sticky lg:top-20">
             <div className="flex items-center gap-2"><History size={18} /><h2 className="text-base font-semibold text-primary">Past Sessions & Reports</h2></div>
+            <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
             {loading ? <p className="text-xs text-muted">Loading sessions...</p> : sessions.length === 0 ? <p className="text-xs text-muted">No live mock interviews yet.</p> : sessions.map((session) => (
-              <div key={session.id} className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4 flex items-center justify-between gap-3">
+              <div key={session.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-2.5">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-primary">{session.role}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                    <Clock size={12} />{new Date(session.startedAt).toLocaleDateString()}
+                  <div className="truncate text-xs font-semibold text-primary">{session.role}</div>
+                  <div className="mt-1 truncate text-[10px] text-muted">
+                    <Clock size={12} className="mr-1 inline-block" />{new Date(session.startedAt).toLocaleDateString()}
                     {getCompanySimulationLabel(session.companySimulation) && <> · {getCompanySimulationLabel(session.companySimulation)}</>}
                     {' · '}{INTERVIEW_FORMATS[getInterviewFormat(session)].label}
                     {session.personaId && session.personaId !== 'standard' && <> · {getInterviewerPersonaLabel(session.personaId)}</>}
@@ -585,15 +545,49 @@ export default function MockInterviewHub() {
                 </div>
                 <div className="flex items-center gap-2">
                   {session.reportSummary
-                    ? <button type="button" onClick={() => navigate(`/mock-interview/report/${session.id}`)} className="rounded-lg border border-[var(--ca-border)] px-3 py-1.5 text-xs text-primary">View Report</button>
+                    ? <button type="button" onClick={() => navigate(`/mock-interview/report/${session.id}`)} className="rounded-lg border border-[var(--ca-border)] px-2 py-1 text-[10px] text-primary">View</button>
                     : <span className="text-xs text-amber-400">In progress</span>}
-                  <button type="button" aria-label="Delete session" onClick={() => void deleteSession(session.id)} className="p-1.5 text-muted"><Trash2 size={14} /></button>
+                  <button type="button" aria-label="Delete session" onClick={() => void deleteSession(session.id)} className="p-1 text-muted"><Trash2 size={13} /></button>
                 </div>
               </div>
             ))}
+            </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function SetupChoices<K extends string>({ label, name, value, options, summaries, icons, onChange }: {
+  label: string;
+  name: string;
+  value: K;
+  options: Record<K, { label: string }>;
+  summaries: Record<K, string>;
+  icons: Record<K, LucideIcon>;
+  onChange: (value: K) => void;
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 text-xs font-semibold text-primary">{label}</legend>
+      <div className="grid gap-2 min-[420px]:grid-cols-2 xl:grid-cols-5">
+        {(Object.keys(options) as K[]).map(key => {
+          const Icon: LucideIcon = icons[key];
+          const selected = value === key;
+          return (
+            <label key={key} className={`relative flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border p-2 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${selected ? 'border-[var(--ca-accent-solid)] bg-[var(--ca-surface-muted)]' : 'border-[var(--ca-border)] hover:bg-[var(--ca-surface-muted)]'}`}>
+              <input type="radio" name={name} checked={selected} aria-label={options[key].label} onChange={() => onChange(key)} className="sr-only" />
+              <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[var(--ca-surface-muted)] text-primary"><Icon size={16} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-semibold text-primary">{options[key].label}</span>
+                <span className="block text-xs text-muted">{summaries[key]}</span>
+              </span>
+              {selected && <Check size={13} className="shrink-0 text-primary" aria-hidden="true" />}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

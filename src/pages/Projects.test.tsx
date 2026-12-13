@@ -73,7 +73,7 @@ describe('DSA Projects Hub & Workspace', () => {
     expect(screen.getByText('Bank Token Number System')).toBeTruthy();
   });
 
-  it('opens a project workspace, toggles milestones, switches language, and runs code', async () => {
+  it('opens a project workspace, switches language, and runs code', async () => {
     vi.mocked(executeEditorCode).mockResolvedValue({
       success: true,
       verdict: 'Accepted',
@@ -96,11 +96,6 @@ describe('DSA Projects Hub & Workspace', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Snake Game' })).toBeTruthy();
-
-    const firstMilestone = screen.getAllByRole('checkbox')[0];
-    expect(firstMilestone.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(firstMilestone);
-    expect(firstMilestone.getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: /Project language/i }));
     fireEvent.click(screen.getByRole('option', { name: 'JavaScript' }));

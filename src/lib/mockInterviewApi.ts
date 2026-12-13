@@ -5,6 +5,19 @@ import type { InterviewerPersonaId, InterviewPracticeSignal } from '../types/int
 export type InterviewLengthPreset = 'focused' | 'standard' | 'full_loop';
 export type InterviewLevel = 'intern' | 'junior' | 'mid' | 'senior' | 'staff';
 export type InterviewType = 'behavioral' | 'technical' | 'system_design' | 'mixed' | 'hr';
+export interface InterviewSetupSettings {
+  role: string;
+  level: InterviewLevel;
+  interviewType: InterviewType;
+  format: InterviewFormat;
+  companySimulation: CompanySimulation;
+  voice: string;
+}
+
+export interface InterviewSetupRecommendation {
+  resumeId: string | null;
+  settings: InterviewSetupSettings;
+}
 export type InterviewPhase =
   | 'warmup'
   | 'resume_deep_dive'
@@ -297,6 +310,11 @@ export const mockInterviewApi = {
     }>('/mock-interview/profile/inspect', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  recommendLiveInterview: (payload: { resumeId?: string; withoutResume: boolean; roleHint: string; context: string }, signal?: AbortSignal) =>
+    apiRequest<InterviewSetupRecommendation>('/mock-interview/live/recommend', {
+      method: 'POST', body: JSON.stringify(payload), signal, silent: true,
     }),
 
   prepareLiveInterview: (payload: {

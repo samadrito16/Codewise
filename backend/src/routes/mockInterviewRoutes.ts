@@ -17,6 +17,7 @@ import { buildReport } from '../services/ai/mockInterview/buildReport.js';
 import { evaluateAnswerWithGemini } from '../services/ai/mockInterview/evaluateAnswer.js';
 import { runNextTurnWithGemini } from '../services/ai/mockInterview/nextTurn.js';
 import { parseResumeWithGemini } from '../services/ai/mockInterview/parseResume.js';
+import { recommendPanelSize, recommendSetup } from '../services/ai/mockInterview/recommendSetup.js';
 import { planInterviewWithGemini } from '../services/ai/mockInterview/planInterview.js';
 import { tailorResumeWithGemini } from '../services/ai/mockInterview/tailorResume.js';
 import { extractResumeContactBlock, maskResumeContactDetails } from '../services/ai/mockInterview/resumeContact.js';
@@ -634,6 +635,21 @@ export function createMockInterviewRouter(deps?: {
     }
   });
 
+  r.post('/live/recommend', async (req, res, next) => {
+    try {
+      const input = z.object({
+        resumeId: z.string().uuid().optional(),
+        withoutResume: z.boolean().default(false),
+        roleHint: z.string().max(100).default(''),
+        context: z.string().max(12000).default(''),
+      }).parse(req.body);
+      const resumes = input.withoutResume ? [] : await store.listResumes(req.user!.id);
+      res.json(recommendSetup(resumes, input.resumeId, input.roleHint, input.context, input.withoutResume));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   r.post('/live/prepare', aiMinuteLimiter, async (req, res, next) => {
     try {
       if (process.env.MOCK_INTERVIEW_LAUNCH_ENABLED === 'false') {
@@ -680,7 +696,8 @@ export function createMockInterviewRouter(deps?: {
         })));
       const format = body.format ?? (body.interviewType === 'hr' ? 'hr' : 'one_on_one');
       const focus = format === 'hr' ? 'hr' : body.interviewType;
-      const speakers = getInterviewSpeakers(format, body.panelSize);
+      const panelSize = body.panelSize ?? recommendPanelSize(body.role, body.level);
+      const speakers = getInterviewSpeakers(format, panelSize);
       const { guide: interviewGuide, metrics: guideMetrics } = await generateLiveMockInterviewGuide({
         role: body.role,
         level: body.level,
@@ -701,7 +718,7 @@ export function createMockInterviewRouter(deps?: {
         format,
         companySimulation: body.companySimulation,
         personaId: body.personaId,
-        panelSize: body.panelSize,
+        panelSize,
         jobDescription: maskedJd,
         parsedResume,
         projectEvidence: projectEvidence ?? null,

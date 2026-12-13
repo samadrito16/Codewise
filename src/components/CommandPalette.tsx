@@ -338,7 +338,7 @@ export default function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="apple-glass-sheet flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
+        className="apple-glass-sheet command-palette-panel flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
       >
         <h2 id={titleId} className="sr-only">Command palette</h2>
         <div className="apple-sheet-chrome border-b" style={{ borderColor: 'var(--ca-border)' }}>
@@ -438,13 +438,6 @@ export default function CommandPalette() {
                   <div className="space-y-1">
                     {section.items.map(({ item, flatIndex }) => {
                       const isActive = flatIndex === safeIndex;
-                      const badgeStyle = item.badgeTone === 'easy'
-                        ? 'difficulty-easy'
-                        : item.badgeTone === 'medium'
-                          ? 'difficulty-medium'
-                          : item.badgeTone === 'hard'
-                            ? 'difficulty-hard'
-                            : 'tag-pill';
                       return (
                         <button
                           key={item.id}
@@ -462,13 +455,7 @@ export default function CommandPalette() {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-primary">{item.title}</span>
-                            <span className="block truncate text-xs text-muted">{item.subtitle}</span>
                           </span>
-                          {item.badge && (
-                            <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${badgeStyle}`}>
-                              {item.badge}
-                            </span>
-                          )}
                           {isActive && <CornerDownLeft size={14} strokeWidth={1.5} className="shrink-0 text-muted" aria-hidden="true" />}
                         </button>
                       );
@@ -499,19 +486,6 @@ export default function CommandPalette() {
           )}
         </div>
 
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted"
-          style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            <span><kbd className="ca-kbd">↑↓</kbd> Navigate</span>
-            <span><kbd className="ca-kbd">Enter</kbd> Select</span>
-            <span><kbd className="ca-kbd">Esc</kbd> Close</span>
-          </div>
-          <span role="status" aria-live="polite" className="font-mono tabular-nums">
-            {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
-          </span>
-        </div>
       </div>
     </div>
   );

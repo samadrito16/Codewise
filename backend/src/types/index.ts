@@ -263,16 +263,6 @@ export interface IssuedCertificate {
   metrics: CertificateMetrics;
 }
 
-export interface PublicProfileBadge {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  tier: string;
-  unlockedAt: string;
-  verificationHash: string;
-}
-
 export interface PublicProfileData {
   id: string;
   handle: string;
@@ -296,6 +286,4 @@ export interface PublicProfileData {
     points: number;
     streak: number;
   };
-  badges: PublicProfileBadge[];
-  certificates: IssuedCertificate[];
 }

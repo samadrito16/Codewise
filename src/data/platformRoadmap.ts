@@ -119,7 +119,7 @@ export const platformRoadmapCards: RoadmapCardData[] = [
       {
         title: 'Prerequisites & Checkpoints',
         bullets: [
-          'Structured module-by-module problem unlocks with milestone tracking',
+          'Structured module-by-module problem unlocks with clear checkpoints',
           'Clear concept primers and theoretical foundations before coding',
           'Path progress percentages and estimated completion pacing',
         ],
@@ -225,11 +225,10 @@ export const platformRoadmapCards: RoadmapCardData[] = [
         ],
       },
       {
-        title: 'Topic Mastery & Milestone Badges',
+        title: 'Topic Mastery',
         bullets: [
           'Topic mastery meters across Arrays, Trees, Graphs, DP and Hashing',
           'Local attempt acceptance rates and submission logs',
-          'Achievement badges unlocking across speed, streak, and difficulty',
         ],
       },
     ],
