@@ -107,6 +107,29 @@ it('clears queued playback on interruption and preserves late input when finishi
   expect(dispose).toHaveBeenCalledTimes(1);
 });
 
+it('reveals a panel transcript segment when its scheduled audio starts', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', InterviewSocket);
+  vi.stubGlobal('AudioContext', vi.fn());
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
+  play.mockReturnValueOnce(120);
+  const { result } = renderHook(useLiveInterview);
+  await act(() => result.current.start('panel-sync'));
+  const socket = InterviewSocket.latest;
+  act(() => {
+    socket.emit({ type: 'ready', maxSessionSeconds: 300 });
+    socket.emit({ type: 'audio', data: 'AAAA', caption: 'Maya speaking. What would you prioritize?' });
+    socket.emit({ type: 'turn_complete' });
+  });
+  expect(result.current.captions).toHaveLength(0);
+  await act(async () => { await vi.advanceTimersByTimeAsync(119); });
+  expect(result.current.captions).toHaveLength(0);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  expect(result.current.captions).toMatchObject([
+    { role: 'assistant', text: 'Maya speaking. What would you prioritize?', finished: true },
+  ]);
+});
+
 it('starts a scoped coding ticket and sends only problem context, aggregate outcomes, and checkpoints', async () => {
   vi.stubGlobal('WebSocket', InterviewSocket);
   vi.stubGlobal('AudioContext', vi.fn());

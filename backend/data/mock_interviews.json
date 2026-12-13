@@ -380,7 +380,7 @@
   "sessions": [
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
-      "resumeId": "b2d98b0f-5257-4d81-b19f-75ac9998f602",
+      "resumeId": null,
       "mode": "live",
       "githubUrl": null,
       "githubRepoUrl": null,
@@ -390,18 +390,18 @@
       "linkedinUrl": null,
       "linkedinText": null,
       "maxQuestions": 20,
-      "role": "Software Developer",
+      "role": "Software Engineer",
       "level": "mid",
       "interviewType": "mixed",
       "personaId": "standard",
       "practiceSignalsEnabled": false,
       "format": "one_on_one",
-      "companySimulation": "campus_placement",
+      "companySimulation": "leadership_principles",
       "speakers": [],
       "lengthPreset": "full_loop",
       "jobDescription": null,
       "plan": {
-        "opening_greeting": "Welcome to your mid Software Developer live interview.",
+        "opening_greeting": "Welcome to your mid Software Engineer live interview.",
         "questions": [
           {
             "id": 1,
@@ -416,16 +416,16 @@
       "currentQuestionIndex": 0,
       "followupsUsed": 0,
       "status": "in_progress",
-      "totalInputTokens": 1292,
-      "totalOutputTokens": 507,
-      "totalCostMicroUsd": 1084,
-      "id": "5cf81b79-eb31-416a-acb3-ca05424783c7",
-      "startedAt": "2026-12-13T06:13:11.326Z",
+      "totalInputTokens": 878,
+      "totalOutputTokens": 495,
+      "totalCostMicroUsd": 962,
+      "id": "e2194eb1-b1de-4d39-a1db-13c750da9cdf",
+      "startedAt": "2026-12-13T07:59:34.496Z",
       "endedAt": null
     },
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
-      "resumeId": "02ea16e1-55b4-48c1-a617-f39e5754429e",
+      "resumeId": null,
       "mode": "live",
       "githubUrl": null,
       "githubRepoUrl": null,
@@ -435,7 +435,7 @@
       "linkedinUrl": null,
       "linkedinText": null,
       "maxQuestions": 20,
-      "role": "Software Developer",
+      "role": "Software Engineer",
       "level": "mid",
       "interviewType": "mixed",
       "personaId": "standard",
@@ -459,7 +459,7 @@
       "lengthPreset": "full_loop",
       "jobDescription": null,
       "plan": {
-        "opening_greeting": "Welcome to your mid Software Developer live interview.",
+        "opening_greeting": "Welcome to your mid Software Engineer live interview.",
         "questions": [
           {
             "id": 1,
@@ -473,13 +473,13 @@
       },
       "currentQuestionIndex": 0,
       "followupsUsed": 0,
-      "status": "completed",
-      "totalInputTokens": 15783,
-      "totalOutputTokens": 3006,
-      "totalCostMicroUsd": 13565,
-      "id": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "startedAt": "2026-12-13T05:26:35.606Z",
-      "endedAt": "2026-12-13T05:28:21.559Z"
+      "status": "in_progress",
+      "totalInputTokens": 878,
+      "totalOutputTokens": 558,
+      "totalCostMicroUsd": 1057,
+      "id": "dd941904-153e-4898-89f2-5eaa66a4b472",
+      "startedAt": "2026-12-13T07:59:01.649Z",
+      "endedAt": null
     },
     {
       "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
@@ -981,83 +981,22 @@
       "createdAt": "2026-12-10T15:12:53.327Z"
     },
     {
-      "id": "c44713a0-9b8a-40b0-afb9-93a1154b1dd9",
       "role": "interviewer",
-      "content": "Welcome, Aarav. I'm joined by Jordan and Sam. Which project from your background best highlights the engineering perspective you'd bring to our team?",
+      "content": "Live interview opening.",
       "questionIndex": 0,
       "phase": "warmup",
-      "capturedAtMs": 1797139598491,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.559Z"
-    },
-    {
-      "id": "4c678e18-5ac5-4b7a-bf60-190f18a222f4",
-      "role": "candidate",
-      "content": "Hi, can you see me?",
-      "questionIndex": 0,
-      "phase": "warmup",
-      "capturedAtMs": 1797139617173,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.560Z"
-    },
-    {
-      "id": "36f063f3-df23-42ea-9d3d-6b9dad3078ab",
-      "role": "interviewer",
-      "content": "Maya speaking. I can't see you, but I'm ready to hear about your engineering experience whenever you are.",
-      "questionIndex": 1,
-      "phase": "warmup",
-      "capturedAtMs": 1797139617584,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.561Z"
-    },
-    {
-      "id": "085ea1a7-6291-4ae4-b6b8-48ab226e3bb2",
-      "role": "candidate",
-      "content": "Currently, I'm building a project based on JavaScript and TypeScript backend.",
-      "questionIndex": 1,
-      "phase": "warmup",
-      "capturedAtMs": 1797139631351,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.562Z"
-    },
-    {
-      "id": "6e9dcb9b-73dc-497b-8b8d-50e22cba8e3d",
-      "role": "interviewer",
-      "content": "speaking. Got it. How does that project demonstrate your approach to system reliability or architecture?",
-      "questionIndex": 2,
-      "phase": "warmup",
-      "capturedAtMs": 1797139631812,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.563Z"
-    },
-    {
-      "id": "a4d43dd9-440c-4100-b7f3-5f4cda7c404b",
-      "role": "candidate",
-      "content": "databases",
-      "questionIndex": 2,
-      "phase": "warmup",
-      "capturedAtMs": 1797139643066,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.564Z"
-    },
-    {
-      "id": "b9629273-926c-4820-ba0c-1b15880e7f50",
-      "role": "interviewer",
-      "content": "Jordan speaking. Relying on databases for state requires solid recovery planning. How do you handle connection pooling or avoid data corruption during failures?",
-      "questionIndex": 3,
-      "phase": "warmup",
-      "capturedAtMs": 1797139643556,
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "createdAt": "2026-12-13T05:28:21.565Z"
+      "id": "965fdf2e-3c79-446c-b4d6-a94420010a4c",
+      "sessionId": "dd941904-153e-4898-89f2-5eaa66a4b472",
+      "createdAt": "2026-12-13T07:59:01.649Z"
     },
     {
       "role": "interviewer",
       "content": "Live interview opening.",
       "questionIndex": 0,
       "phase": "warmup",
-      "id": "a12ae56c-44a0-4147-ade4-974625fcf7d8",
-      "sessionId": "5cf81b79-eb31-416a-acb3-ca05424783c7",
-      "createdAt": "2026-12-13T06:13:11.326Z"
+      "id": "5612bbd2-bc70-4760-8710-64191b2cb6d6",
+      "sessionId": "e2194eb1-b1de-4d39-a1db-13c750da9cdf",
+      "createdAt": "2026-12-13T07:59:34.496Z"
     }
   ],
   "evaluations": [
@@ -1175,45 +1114,6 @@
   ],
   "reports": [
     {
-      "id": "f43f5220-ce68-456c-9f89-599e6ef11169",
-      "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
-      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
-      "overall": {
-        "overall_score": 2.7,
-        "hire_signal": "no_hire",
-        "evidence_status": "ready",
-        "coaching_verified": true,
-        "summary": "Your overall score is based on the rubric scores with verified transcript citations.",
-        "top_strengths": [
-          "Asked a clear, direct question to check audio/video setup.",
-          "The candidate speaks clearly and directly mentions their active technical focus area."
-        ],
-        "top_improvements": [
-          "Did not address the interview question about which project best highlights their engineering perspective.",
-          "Provided no engineering details, technical background, or project examples.",
-          "The response is only one sentence long and barely begins to answer an open-ended request to hear about their engineering experience.",
-          "No career history, specific responsibilities, or accomplishments are mentioned."
-        ],
-        "practice_next": "In your next practice round, support each answer with concrete details."
-      },
-      "scoreScale": 10,
-      "cameraFeedback": {
-        "status": "available",
-        "eyeContact": {
-          "observation": "The eyes are oriented toward the camera in most of the provided views.",
-          "tip": "To maintain a natural connection, continue balancing camera focus with occasional glances away."
-        },
-        "posture": null
-      },
-      "totalCostMicroUsd": 13565,
-      "totalInputTokens": 15783,
-      "totalOutputTokens": 3006,
-      "questionCount": 0,
-      "userFeedback": null,
-      "itemFeedback": [],
-      "createdAt": "2026-12-13T05:28:21.559Z"
-    },
-    {
       "id": "3249d7f5-6ea6-4d01-834d-368734d69801",
       "sessionId": "059a4dcc-a268-4613-abbc-0ebc1f492c78",
       "userId": "usr_ef046f16-1fd8-4ad8-8eb6-6b2555f8bf21",
@@ -1295,13 +1195,13 @@
   "questionSuggestions": [],
   "publishedQuestions": [],
   "privateGuides": {
-    "3e40c092-e670-48d4-be49-cf7f44100456": [
+    "dd941904-153e-4898-89f2-5eaa66a4b472": [
       {
         "bankId": "core-shared-impact",
         "source": "curated",
         "difficulty": "medium",
         "phase": "warmup",
-        "question": "Which project from your background best highlights the engineering perspective and impact you'd want to bring to our team?",
+        "question": "Which project from your background best highlights the kind of engineering impact you'd want to bring to our team?",
         "objective": "Sets context briefly and connects an individual contribution to the target role.",
         "strongSignals": [
           "Sets context briefly and connects an individual contribution to the target role."
@@ -1316,7 +1216,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "resume_deep_dive",
-        "question": "Could you walk me through a specific piece of work you took ownership of and personally contributed to?",
+        "question": "Could you walk me through a specific piece of work or project that you personally drove?",
         "objective": "Separates personal contribution from team effort and explains a decision.",
         "strongSignals": [
           "Separates personal contribution from team effort and explains a decision."
@@ -1324,16 +1224,14 @@
         "clarifyProbe": "Which part did you handle directly?",
         "deepenProbe": "What would you change if you did it again?",
         "maxFollowups": 2,
-        "claimRefs": [
-          "resume.project.1"
-        ]
+        "claimRefs": []
       },
       {
         "bankId": "core-shared-trade-offs",
         "source": "curated",
         "difficulty": "medium",
         "phase": "resume_deep_dive",
-        "question": "Tell us about a notable trade-off you had to navigate in a past project and how you went about evaluating it.",
+        "question": "Can you share an example of a technical trade-off you had to make on a project, and how you evaluated the options?",
         "objective": "Identifies alternatives and explains the outcome with specific evidence.",
         "strongSignals": [
           "Identifies alternatives and explains the outcome with specific evidence."
@@ -1341,16 +1239,14 @@
         "clarifyProbe": "What alternatives did you consider?",
         "deepenProbe": "What would have changed your decision?",
         "maxFollowups": 2,
-        "claimRefs": [
-          "resume.project.1"
-        ]
+        "claimRefs": []
       },
       {
         "bankId": "core-general-mid-observability",
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "If a recent release started causing an uptick in request errors, how would you go about identifying the root cause?",
+        "question": "In your experience, what approach do you take to determine whether a recent release has caused an increase in request errors?",
         "objective": "Compares cohorts and baselines and checks plausible confounding factors.",
         "strongSignals": [
           "Compares cohorts and baselines and checks plausible confounding factors."
@@ -1365,7 +1261,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "How would you approach designing a reliable service that processes asynchronous background tasks?",
+        "question": "How would you typically approach designing a service that handles background task processing?",
         "objective": "Clarifies requirements and explains job state, failure handling, and backpressure.",
         "strongSignals": [
           "Clarifies requirements and explains job state, failure handling, and backpressure."
@@ -1380,7 +1276,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "Imagine a feature passes all your small-scale tests but starts failing once it encounters realistic production data—how would you investigate?",
+        "question": "How would you investigate a situation where a feature works fine in a small test environment but starts failing under realistic production data?",
         "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
         "strongSignals": [
           "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
@@ -1395,7 +1291,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "behavioral_ownership",
-        "question": "Can you share an instance where you had to push a project forward despite having unclear requirements or expectations?",
+        "question": "Tell me about a time when you had to move forward on a project even though the expectations or requirements were still unclear.",
         "objective": "Clarifies the uncertainty and describes a reversible first step.",
         "strongSignals": [
           "Clarifies the uncertainty and describes a reversible first step."
@@ -1410,7 +1306,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "behavioral_ownership",
-        "question": "Tell me about a time you encountered a strong technical disagreement with a teammate and helped guide everyone toward a resolution.",
+        "question": "Could you share an example of a technical disagreement you encountered with a teammate and how you helped resolve it?",
         "objective": "Describes each perspective, their role, and a constructive outcome.",
         "strongSignals": [
           "Describes each perspective, their role, and a constructive outcome."
@@ -1421,7 +1317,7 @@
         "claimRefs": []
       }
     ],
-    "5cf81b79-eb31-416a-acb3-ca05424783c7": [
+    "e2194eb1-b1de-4d39-a1db-13c750da9cdf": [
       {
         "bankId": "core-shared-impact",
         "source": "curated",
@@ -1450,33 +1346,29 @@
         "clarifyProbe": "What made it worth acting on?",
         "deepenProbe": "How did you involve others affected by the change?",
         "maxFollowups": 2,
-        "claimRefs": [
-          "resume.project.1"
-        ]
+        "claimRefs": []
       },
       {
-        "bankId": "core-shared-trade-offs",
+        "bankId": "core-shared-ownership",
         "source": "curated",
         "difficulty": "medium",
         "phase": "resume_deep_dive",
-        "question": "What is a trade-off you've made in a project, and how did you evaluate it?",
-        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "question": "Walk me through a piece of work you personally contributed to.",
+        "objective": "Separates personal contribution from team effort and explains a decision.",
         "strongSignals": [
-          "Identifies alternatives and explains the outcome with specific evidence."
+          "Separates personal contribution from team effort and explains a decision."
         ],
-        "clarifyProbe": "What alternatives did you consider?",
-        "deepenProbe": "What would have changed your decision?",
+        "clarifyProbe": "Which part did you handle directly?",
+        "deepenProbe": "What would you change if you did it again?",
         "maxFollowups": 2,
-        "claimRefs": [
-          "resume.project.1"
-        ]
+        "claimRefs": []
       },
       {
         "bankId": "core-general-mid-observability",
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "How would you go about telling whether a release caused an increase in request errors?",
+        "question": "How would you tell whether a release caused an increase in request errors?",
         "objective": "Compares cohorts and baselines and checks plausible confounding factors.",
         "strongSignals": [
           "Compares cohorts and baselines and checks plausible confounding factors."
@@ -1506,7 +1398,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "technical_depth",
-        "question": "Suppose a feature works fine in a small test but fails with realistic data. How would you investigate that?",
+        "question": "A feature works in a small test but fails with realistic data. How would you investigate?",
         "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
         "strongSignals": [
           "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
@@ -1536,7 +1428,7 @@
         "source": "curated",
         "difficulty": "medium",
         "phase": "behavioral_ownership",
-        "question": "Could you share an example of a disagreement you helped resolve?",
+        "question": "Could you share an example of a disagreement you helped resolve on a team?",
         "objective": "Describes each perspective, their role, and a constructive outcome.",
         "strongSignals": [
           "Describes each perspective, their role, and a constructive outcome."
@@ -1556,15 +1448,15 @@
     "usr_9e49bf7a-b4a2-4fbd-b082-7792795284e8:interview_start:2026-12-11": 20,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-12": 2,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-12": 1,
-    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 2,
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 5,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-13": 1
   },
   "coachingProfiles": {
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1": {
       "weakCompetencies": [],
-      "completedInterviewCount": 1,
-      "basedOnInterviewCount": 1,
-      "updatedAt": "2026-12-13T05:28:21.559Z"
+      "completedInterviewCount": 0,
+      "basedOnInterviewCount": 0,
+      "updatedAt": null
     }
   }
 }

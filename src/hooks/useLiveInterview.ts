@@ -34,7 +34,7 @@ type ServerEvent =
   | { type: 'ready'; voice: string; maxSessionSeconds: number }
   | ({ type: 'billing_tick' } & Billing)
   | { type: 'error'; message: string }
-  | { type: 'audio'; data: string }
+  | { type: 'audio'; data: string; caption?: string }
   | { type: 'caption'; role: 'user' | 'assistant'; text: string; finished?: boolean; id?: number; replace?: boolean }
   | { type: 'speech_start'; id?: number; timestamp?: number }
   | { type: 'speech_end'; id: number; timestamp?: number; endSilenceMs?: number }
@@ -49,6 +49,8 @@ interface InterviewConnection {
   ready: boolean;
   finishing: boolean;
   practiceSignalsEnabled: boolean;
+  captionTimers: Set<number>;
+  pendingAssistantCaptionRelease: boolean;
   startupTimer?: number;
   estimatedSpeechEnd?: number;
 }
@@ -98,6 +100,9 @@ export function useLiveInterview(voice?: string) {
     if (!active) return;
     connection.current = undefined;
     window.clearTimeout(active.startupTimer);
+    active.captionTimers.forEach(timer => window.clearTimeout(timer));
+    active.captionTimers.clear();
+    active.pendingAssistantCaptionRelease = false;
     active.abort.abort();
     active.media.dispose();
     active.socket?.close();
@@ -177,6 +182,7 @@ export function useLiveInterview(voice?: string) {
     }, audio);
     const active: InterviewConnection = {
       abort: new AbortController(), media, ready: false, finishing: false, practiceSignalsEnabled,
+      captionTimers: new Set(), pendingAssistantCaptionRelease: false,
     };
     connection.current = active;
 
@@ -243,6 +249,62 @@ export function useLiveInterview(voice?: string) {
         setThinking(false);
       };
 
+      const finishAssistantCaption = () => {
+        const id = activeCaptionIds.current.assistant;
+        if (id !== undefined) {
+          latestCaptions.current = latestCaptions.current.map(caption =>
+            caption.id === id ? { ...caption, finished: true } : caption);
+          setCaptions(latestCaptions.current);
+        }
+        activeCaptionIds.current.assistant = undefined;
+        active.pendingAssistantCaptionRelease = false;
+      };
+
+      const appendCaption = (message: Extract<ServerEvent, { type: 'caption' }>) => {
+        const role = message.role;
+        if (role === 'assistant' && active.finishing) return;
+        let id = activeCaptionIds.current[role];
+        if (role === 'user' && message.id !== undefined
+          && (activeUserServerCaptionId.current !== message.id || id === undefined)) {
+          id = ++captionCounter.current;
+          activeCaptionIds.current.user = id;
+          activeUserServerCaptionId.current = message.id;
+        } else if (id === undefined) {
+          id = ++captionCounter.current;
+          activeCaptionIds.current[role] = id;
+          if (role === 'user') activeUserServerCaptionId.current = message.id;
+        }
+        if (role === 'assistant') lastAssistantCaptionId.current = id;
+        const next = [...latestCaptions.current];
+        const index = next.findIndex(caption => caption.id === id);
+        if (index >= 0) {
+          next[index] = {
+            ...next[index],
+            text: message.replace ? message.text : next[index].text + message.text,
+            finished: Boolean(message.finished),
+            ...(role === 'user' && message.id !== undefined && active.practiceSignalsEnabled
+              ? speechTimingByServerId.current.get(message.id) ?? {} : {}),
+          };
+        } else {
+          const timing = role === 'user' && message.id !== undefined && active.practiceSignalsEnabled
+            ? speechTimingByServerId.current.get(message.id)
+            : undefined;
+          next.push({
+            id, role, text: message.text, finished: Boolean(message.finished),
+            timestamp: timing?.speechStartedAt ?? Date.now(),
+            ...(timing ?? {}),
+          });
+        }
+        latestCaptions.current = next;
+        setCaptions(next);
+      };
+
+      const clearCaptionTimers = () => {
+        active.captionTimers.forEach(timer => window.clearTimeout(timer));
+        active.captionTimers.clear();
+        active.pendingAssistantCaptionRelease = false;
+      };
+
       socket.onmessage = (event) => {
         if (connection.current !== active) return;
         const message = JSON.parse(event.data) as ServerEvent;
@@ -260,6 +322,17 @@ export function useLiveInterview(voice?: string) {
         } else if (message.type === 'audio') {
           if (!active.finishing) {
             const delay = media.play(message.data);
+            if (message.caption) {
+              let timer = 0;
+              timer = window.setTimeout(() => {
+                active.captionTimers.delete(timer);
+                appendCaption({ type: 'caption', role: 'assistant', text: message.caption! });
+                if (active.pendingAssistantCaptionRelease && active.captionTimers.size === 0) {
+                  finishAssistantCaption();
+                }
+              }, Math.max(0, delay ?? 0));
+              active.captionTimers.add(timer);
+            }
             if (active.estimatedSpeechEnd !== undefined && typeof delay === 'number') {
               const start = active.estimatedSpeechEnd;
               const end = performance.now() + delay;
@@ -268,48 +341,15 @@ export function useLiveInterview(voice?: string) {
             }
           }
         } else if (message.type === 'caption') {
-          const role = message.role;
-          if (role === 'assistant' && active.finishing) return;
-          let id = activeCaptionIds.current[role];
-          if (role === 'user' && message.id !== undefined
-            && (activeUserServerCaptionId.current !== message.id || id === undefined)) {
-            id = ++captionCounter.current;
-            activeCaptionIds.current.user = id;
-            activeUserServerCaptionId.current = message.id;
-          } else if (id === undefined) {
-            id = ++captionCounter.current;
-            activeCaptionIds.current[role] = id;
-            if (role === 'user') activeUserServerCaptionId.current = message.id;
-          }
-          if (role === 'assistant') lastAssistantCaptionId.current = id;
-          const next = [...latestCaptions.current];
-          const index = next.findIndex((caption) => caption.id === id);
-          if (index >= 0) {
-            next[index] = {
-              ...next[index],
-              text: message.replace ? message.text : next[index].text + message.text,
-              finished: Boolean(message.finished),
-              ...(role === 'user' && message.id !== undefined && active.practiceSignalsEnabled
-                ? speechTimingByServerId.current.get(message.id) ?? {} : {}),
-            };
-          } else {
-            const timing = role === 'user' && message.id !== undefined && active.practiceSignalsEnabled
-              ? speechTimingByServerId.current.get(message.id)
-              : undefined;
-            next.push({
-              id, role, text: message.text, finished: Boolean(message.finished),
-              timestamp: timing?.speechStartedAt ?? Date.now(),
-              ...(timing ?? {}),
-            });
-          }
-          latestCaptions.current = next;
-          setCaptions(next);
+          appendCaption(message);
         } else if (message.type === 'interrupted') {
+          clearCaptionTimers();
           media.interrupt();
           markAssistantInterrupted();
         } else if (message.type === 'speech_start') {
           active.estimatedSpeechEnd = undefined;
           if (media.isPlaying) {
+            clearCaptionTimers();
             media.interrupt();
             markAssistantInterrupted();
           }
@@ -364,7 +404,8 @@ export function useLiveInterview(voice?: string) {
           if (active.practiceSignalsEnabled && message.timestamp !== undefined) {
             lastAssistantTurnCompletedAt.current = message.timestamp;
           }
-          activeCaptionIds.current.assistant = undefined;
+          if (active.captionTimers.size) active.pendingAssistantCaptionRelease = true;
+          else finishAssistantCaption();
           setThinking(false);
         } else if (message.type === 'interaction_status') {
           setThinking(message.status === 'IN_PROGRESS');

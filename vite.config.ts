@@ -8,6 +8,9 @@ export default defineConfig({
     host: process.env.VITE_HOST || 'localhost',
     port: 8139,
     strictPort: true,
+    watch: {
+      ignored: ['**/preview-profile/**'],
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

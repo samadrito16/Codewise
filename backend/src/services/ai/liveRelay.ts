@@ -301,6 +301,7 @@ async function openLiveRelay(ws: WebSocket, {
     let panelSpeechTail = Promise.resolve();
     let panelSpeechFailed = false;
     let panelAudioStarted = false;
+    let panelCaptionSpeaker: string | undefined;
 
     onUsageEnd = () => {
       if (startedAt === undefined) return;
@@ -378,10 +379,10 @@ async function openLiveRelay(ws: WebSocket, {
     const isVoiceInterview = Boolean(request.mockInterview || codingInterview);
     const turnDetector = request.mockInterview ? new InterviewTurnDetector() : undefined;
     let playbackUntil = 0;
-    const sendAudio = (data: string) => {
+    const sendAudio = (data: string, caption?: string) => {
       const durationMs = Buffer.byteLength(data, 'base64') / 48;
       playbackUntil = Math.max(playbackUntil, performance.now()) + durationMs;
-      send({ type: 'audio', data });
+      send({ type: 'audio', data, ...(caption && { caption }) });
     };
     const queueLongAnswerBackchannel = () => {
       if (!isVoiceInterview || backchannelSentForAnswer || !provider || !sessionMeter.canForwardMedia()) return;
@@ -441,6 +442,7 @@ async function openLiveRelay(ws: WebSocket, {
       panelSentenceCount = 0;
       panelSpeechFailed = false;
       panelAudioStarted = false;
+      panelCaptionSpeaker = undefined;
       if (hadPendingSpeech) {
         caption = '';
         suppressResponse = false;
@@ -461,7 +463,19 @@ async function openLiveRelay(ws: WebSocket, {
       for (const segment of next) {
         // Begin the first sentence as soon as it is available. Keep speaker order in playback.
         panelSpeechTail = panelSpeechTail.then(async () => {
-          if (!current() || panelSpeechFailed) return;
+          if (!current()) return;
+          let segmentCaptionEmitted = false;
+          const prepareSegmentCaption = () => {
+            const prefix = panelCaptionSpeaker === segment.speaker.name
+              ? ' '
+              : `${segment.speaker.name} speaking. `;
+            panelCaptionSpeaker = segment.speaker.name;
+            segmentCaptionEmitted = true;
+            return `${prefix}${segment.text}`;
+          };
+          const emitSegmentCaption = () => {
+            send({ type: 'caption', role: 'assistant', text: prepareSegmentCaption() });
+          };
           try {
             const clip = await synthesizePanelSpeech(segment, mockInterviewSpeakers ?? [], controller.signal, async data => {
               for (let offset = 0; offset < data.length && current(); offset += 32_000) {
@@ -469,7 +483,8 @@ async function openLiveRelay(ws: WebSocket, {
                 if (backlogMs > 0) await new Promise(resolve => setTimeout(resolve, backlogMs));
                 if (!current()) return;
                 panelAudioStarted = true;
-                sendAudio(data.slice(offset, offset + 32_000));
+                const caption = segmentCaptionEmitted ? undefined : prepareSegmentCaption();
+                sendAudio(data.slice(offset, offset + 32_000), caption);
               }
             });
             panelTtsInputTokens += clip.inputTokens;
@@ -478,7 +493,11 @@ async function openLiveRelay(ws: WebSocket, {
               config.ai.models.gemini.tts, clip.inputTokens, 0, clip.outputTokens,
             );
           } catch {
-            if (current()) panelSpeechFailed = true;
+            if (current()) {
+              panelSpeechFailed = true;
+              // Keep the transcript complete if synthesis fails before this segment starts.
+              if (!segmentCaptionEmitted) emitSegmentCaption();
+            }
           }
         });
       }
@@ -501,6 +520,7 @@ async function openLiveRelay(ws: WebSocket, {
         panelSentenceCount = 0;
         panelSpeechFailed = false;
         panelAudioStarted = false;
+        panelCaptionSpeaker = undefined;
         send({ type: 'interaction_status', status: 'IDLE' });
         completeAssistantTurn();
       });
@@ -707,8 +727,12 @@ async function openLiveRelay(ws: WebSocket, {
               for (const data of pendingCodingAudio) send({ type: 'audio', data });
               pendingCodingAudio = [];
             }
-            send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(output.text).maskedText, finished: output.finished });
-            if (multiVoiceInterview) queuePanelSentences(Boolean(output.finished));
+            if (multiVoiceInterview) {
+              // Panel captions are emitted one speech segment at a time when its audio is ready.
+              queuePanelSentences(Boolean(output.finished));
+            } else {
+              send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(output.text).maskedText, finished: output.finished });
+            }
           }
         }
         if (!suppressResponse) {

@@ -110,7 +110,7 @@ export async function synthesizePanelSpeech(
     store: false,
     stream: true,
     automatic_continuation: false,
-  }, { signal, timeout_ms: 15_000 });
+  }, { signal, timeout_ms: 30_000 });
   let heard = false;
   let usage = { inputTokens: 0, outputTokens: 0 };
   for await (const event of events) {

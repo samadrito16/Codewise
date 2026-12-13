@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, Briefcase, Check, ClipboardList, Clock, Code2, Github, Globe, GraduationCap, History, Layers3, Loader2, Mic, MicOff, Play, Rocket, Target, UserRound, Users, X, Trash2, Upload, Video, VideoOff } from 'lucide-react';
+import { AlertCircle, AudioLines, Briefcase, Check, ClipboardList, Clock, Code2, Coins, FileText, Github, Globe, GraduationCap, History, Layers3, Loader2, MessagesSquare, Mic, MicOff, Play, Rocket, Target, UserRound, Users, X, Trash2, Upload, Video, VideoOff } from 'lucide-react';
 import HubHeader from '../components/ui/HubHeader';
 import type { LucideIcon } from 'lucide-react';
 import { SpeakerContributions } from '../components/interview/SpeakerContributions';
@@ -59,6 +59,7 @@ export function classifyInterviewLinks(github: string, professional: string) {
 const FORMAT_ICONS = { one_on_one: UserRound, panel: Users, stress: Target, group_discussion: Layers3, hr: Briefcase };
 const SIMULATION_ICONS = { leadership_principles: Target, big_tech_loop: Code2, startup_round: Rocket, campus_placement: GraduationCap };
 const SETUP_FIELD = 'mt-1 block w-full min-w-0 rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-3 py-2 text-sm text-primary';
+const LIVE_BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--ca-border)] px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-[var(--ca-surface-muted)] disabled:pointer-events-none disabled:opacity-50';
 
 const SIMULATION_SUMMARIES: Record<CompanySimulation, string> = {
   leadership_principles: 'Behavioral',
@@ -312,6 +313,8 @@ export default function MockInterviewHub() {
   const activeSimulation = activeSetup?.companySimulation ?? companySimulation;
   const activeSimulationDetails = COMPANY_INTERVIEW_SIMULATIONS[activeSimulation];
   const speakers = activeSetup?.speakers ?? [];
+  const SimulationIcon = SIMULATION_ICONS[activeSimulation];
+  const showCamera = live.phase === 'ready' && !finishing;
   const hostLabel = activeFormat === 'group_discussion' ? 'AI group' : activeFormat === 'panel' ? 'AI panel' : 'Interviewer';
   const liveStatus = finishing ? 'Preparing your report…'
     : live.phase === 'connecting' ? 'Connecting…'
@@ -322,12 +325,14 @@ export default function MockInterviewHub() {
     : live.muted ? 'Microphone muted' : 'Your turn';
 
   return (
-    <div className={liveActive ? "page-content mx-auto w-full max-w-[1440px] space-y-4 px-4 pb-8 pt-4 sm:px-6 lg:px-8" : "w-full space-y-4"}>
+    <div className={liveActive ? "page-content mx-auto w-full max-w-[1320px] space-y-5 pb-8 pt-2 sm:pt-5" : "w-full space-y-4"}>
       <HubHeader
         title="Live Interview"
+        borderless={liveActive}
+        className={liveActive ? 'max-lg:gap-3' : undefined}
         description="Practice voice-led interviews with live coaching and a private report."
         actions={(
-          <button type="button" onClick={() => navigate('/mock-interview/debrief')} className="inline-flex items-center gap-2 rounded-xl border border-[var(--ca-border)] px-3.5 py-2 text-sm font-medium text-primary hover:border-[var(--ca-border-strong)]">
+          <button type="button" onClick={() => navigate('/mock-interview/debrief')} className={LIVE_BUTTON}>
             <ClipboardList size={16} /> Post-interview debrief
           </button>
         )}
@@ -340,92 +345,149 @@ export default function MockInterviewHub() {
       )}
 
       {liveActive ? (
-        <div className="rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-semibold text-primary">{activeSimulationDetails.label} <span className="font-normal text-muted">· {INTERVIEW_FORMATS[activeFormat].label}</span></div>
-              <div className="text-xs text-muted">{activeSimulationDetails.description}</div>
-              <div role="status" className="text-xs text-muted">{liveStatus}</div>
-              {activeFormat !== 'panel' && activeFormat !== 'group_discussion' && (
-                <div className="text-xs text-muted">Interviewer style: {getInterviewerPersonaLabel(activeSetup?.personaId)}</div>
-              )}
-            </div>
-            {live.billing && <div className="text-xs text-muted">{live.billing.creditsRemaining} credits remaining</div>}
-            {live.expiresAt && <div className="text-xs text-muted">{Math.max(0, Math.ceil((live.expiresAt - Date.now()) / 60000))} min remaining</div>}
-          </div>
-
-          {speakers.length > 0 && (
-            <ul aria-label="AI participants" className="flex flex-wrap gap-2">
-              {speakers.map((speaker) => (
-                <li key={speaker.name} className="rounded-lg border border-[var(--ca-border)] px-3 py-2 text-xs text-secondary">
-                  <span className="font-semibold text-primary">{speaker.name}</span> · {speaker.role}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="max-h-[420px] overflow-y-auto space-y-3 rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] p-4">
-            {live.captions.length === 0 ? (
-              <p className="text-xs text-muted">The interviewer will greet you and begin shortly.</p>
-            ) : live.captions.map((caption) => (
-              <div key={caption.id} className={caption.role === 'assistant' ? 'mr-12' : 'ml-12'}>
-                <div className="mb-1 text-[11px] font-medium text-muted">
-                  {caption.role === 'assistant' ? hostLabel : 'You'}{caption.interrupted ? ' · Interrupted' : ''}
-                </div>
-                <div className="rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface)] px-3 py-2 text-sm text-primary">
-                  {caption.role === 'assistant' && speakers.length
-                    ? <SpeakerContributions text={caption.text} speakers={speakers} />
-                    : caption.text}
-                </div>
+        <div className="space-y-4">
+          <section aria-labelledby="live-session-title" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-3xl bg-[#241d1b] bg-[radial-gradient(ellipse_at_top_right,#684131_0%,transparent_75%)] p-4 text-[#fff7f1] sm:p-6">
+            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-[#ffcaad] sm:size-12 sm:rounded-2xl">
+                <SimulationIcon className="size-5 sm:size-6" aria-hidden="true" />
               </div>
-            ))}
-          </div>
-
-          {live.phase === 'ready' && !finishing && (
-            <section aria-labelledby="interview-camera-heading" className="flex flex-wrap items-start gap-4 rounded-xl border border-[var(--ca-border)] p-4">
-              {camera.enabled && (
-                <video
-                  ref={camera.previewRef}
-                  aria-label="Your camera preview"
-                  autoPlay
-                  muted
-                  playsInline
-                  className="aspect-video w-full max-w-56 rounded-lg bg-black object-contain [transform:scaleX(-1)]"
-                />
-              )}
-              <div className="min-w-0 flex-1 space-y-2">
-                <h2 id="interview-camera-heading" className="text-sm font-semibold text-primary">Camera feedback</h2>
-                <p className="max-w-xl text-xs leading-relaxed text-secondary">
-                  Get optional tips on camera gaze and posture. Up to six snapshots are sent to the AI when you finish.
-                  Turn off the camera to discard the snapshots. Your report saves the tips only.
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[#ffcaad]">
+                  {INTERVIEW_FORMATS[activeFormat].label}
+                  {activeFormat !== 'panel' && activeFormat !== 'group_discussion' && (
+                    <> · {getInterviewerPersonaLabel(activeSetup?.personaId)} interviewer</>
+                  )}
                 </p>
-                {camera.error && <p role="status" className="text-xs text-rose-400">{camera.error}</p>}
+                <h2 id="live-session-title" className="mt-1 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{activeSimulationDetails.label}</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#e2d2c9]">{activeSimulationDetails.description}</p>
+              </div>
+            </div>
+            {(live.expiresAt || live.billing) && (
+              <dl className="flex flex-wrap gap-2">
+                {live.expiresAt && (
+                  <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 rounded-xl border border-white/20 bg-black/15 px-3 py-2">
+                    <Clock size={16} className="row-span-2 text-[#ffcaad]" aria-hidden="true" />
+                    <dt className="text-xs text-[#e2d2c9]">Time remaining</dt>
+                    <dd className="text-sm font-semibold tabular-nums">{Math.max(0, Math.ceil((live.expiresAt - Date.now()) / 60000))} min</dd>
+                  </div>
+                )}
+                {live.billing && (
+                  <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 rounded-xl border border-white/20 bg-black/15 px-3 py-2">
+                    <Coins size={16} className="row-span-2 text-[#ffcaad]" aria-hidden="true" />
+                    <dt className="text-xs text-[#e2d2c9]">Credits remaining</dt>
+                    <dd className="text-sm font-semibold tabular-nums">{live.billing.creditsRemaining}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </section>
+
+          <div className={showCamera ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]' : 'grid gap-4'}>
+            <section aria-labelledby="live-transcript-title" className="min-w-0 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)]">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ca-border)] px-4 py-4 sm:px-5">
+                <h2 id="live-transcript-title" className="flex items-center gap-2.5 text-base font-semibold text-primary">
+                  <MessagesSquare size={19} className="text-secondary" aria-hidden="true" /> Live transcript
+                </h2>
+                <span role="status" className="inline-flex items-center gap-2 rounded-full bg-[var(--ca-surface-muted)] px-3 py-1.5 text-xs font-semibold text-primary">
+                  <span className={`size-2 shrink-0 rounded-full ${showCamera && !live.muted ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-[var(--ca-text-muted)]'}`} aria-hidden="true" />
+                  {liveStatus}
+                </span>
+              </header>
+              {speakers.length > 0 && (
+                <ul aria-label="AI participants" className="flex flex-wrap gap-2 border-b border-[var(--ca-border)] px-4 py-3 sm:px-5">
+                  {speakers.map((speaker) => (
+                    <li key={speaker.name} className="rounded-lg border border-[var(--ca-border)] px-2.5 py-1.5 text-xs text-secondary">
+                      <span className="font-semibold text-primary">{speaker.name}</span> · {speaker.role}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div tabIndex={0} role="region" aria-label="Transcript messages" className="min-h-48 max-h-[min(420px,55vh)] space-y-5 overflow-y-auto overscroll-contain p-4 focus-visible:outline-offset-[-4px] sm:min-h-80 sm:p-5">
+                {live.captions.length === 0 ? (
+                  <div className="flex min-h-36 flex-col items-center justify-center gap-3 py-5 text-center sm:min-h-64">
+                    <span className="grid size-11 place-items-center rounded-xl bg-[var(--ca-surface-muted)] text-secondary"><AudioLines size={20} aria-hidden="true" /></span>
+                    <p className="text-sm text-secondary">{live.phase === 'idle' ? 'No transcript was recorded.' : 'The transcript will appear when someone speaks.'}</p>
+                  </div>
+                ) : live.captions.map((caption) => {
+                  const interviewer = caption.role === 'assistant';
+                  return (
+                    <div key={caption.id} className={`flex items-start gap-2.5 ${interviewer ? 'justify-start' : 'flex-row-reverse'}`}>
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${interviewer ? 'bg-[var(--ca-surface-muted)] text-primary' : 'bg-[var(--ca-accent-solid)] text-[var(--ca-accent-text)]'}`}>
+                        {interviewer ? <AudioLines size={16} aria-hidden="true" /> : <UserRound size={16} aria-hidden="true" />}
+                      </span>
+                      <div className={`min-w-0 max-w-2xl ${interviewer ? '' : 'text-right'}`}>
+                        <div className="mb-1.5 text-xs font-semibold text-secondary">
+                          {interviewer ? hostLabel : 'You'}{caption.interrupted ? ' · Interrupted' : ''}
+                        </div>
+                        <div className={`rounded-2xl border border-[var(--ca-border)] px-3.5 py-2.5 text-left text-sm leading-relaxed break-words text-primary ${interviewer ? 'rounded-tl-md bg-[var(--ca-surface-muted)]/55' : 'rounded-tr-md bg-[color-mix(in_srgb,var(--ca-accent-solid)_10%,var(--ca-surface))]'}`}>
+                          {interviewer && speakers.length
+                            ? <SpeakerContributions text={caption.text} speakers={speakers} />
+                            : caption.text}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {showCamera && (
+              <section aria-labelledby="interview-camera-heading" className="min-w-0 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4 sm:p-5">
+                <h2 id="interview-camera-heading" className="mb-3 flex items-center gap-2.5 text-base font-semibold text-primary">
+                  <Video size={19} className="text-secondary" aria-hidden="true" /> Camera feedback
+                </h2>
+                <div className="relative aspect-video overflow-hidden rounded-xl bg-[#211c1a] text-[#fff7f1]">
+                  {camera.enabled ? (
+                    <video ref={camera.previewRef} aria-label="Your camera preview" autoPlay muted playsInline className="size-full object-contain [transform:scaleX(-1)]" />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_center,#4b332b_0%,transparent_80%)]">
+                      {camera.pending ? <Loader2 size={22} className="motion-safe:animate-spin" aria-hidden="true" /> : <VideoOff size={22} aria-hidden="true" />}
+                      <span className="text-xs font-medium">{camera.pending ? 'Waiting for permission' : 'Camera off'}</span>
+                    </div>
+                  )}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-secondary">
+                  Get optional feedback on gaze and posture. When you finish, the AI receives up to six snapshots and the report saves only the tips.
+                  Turning off the camera discards the snapshots.
+                </p>
+                {camera.error && <p role="status" className="mt-2 text-xs text-secondary">{camera.error}</p>}
                 <button
                   type="button"
                   onClick={() => camera.enabled || camera.pending ? camera.stop() : void camera.start()}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--ca-border)] px-3 py-2 text-xs font-medium text-primary"
+                  className={`${LIVE_BUTTON} mt-3 w-full`}
                 >
-                  {camera.enabled || camera.pending ? <VideoOff size={15} /> : <Video size={15} />}
+                  {camera.enabled || camera.pending ? <VideoOff size={16} aria-hidden="true" /> : <Video size={16} aria-hidden="true" />}
                   {camera.pending ? 'Cancel camera request' : camera.enabled ? 'Turn off camera' : 'Turn on camera'}
                 </button>
-              </div>
-            </section>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={live.toggleMute} disabled={live.phase !== 'ready' || finishing} className="inline-flex items-center gap-2 rounded-xl border border-[var(--ca-border)] px-4 py-2.5 text-sm text-primary disabled:opacity-50">
-              {live.muted ? <MicOff size={16} /> : <Mic size={16} />} {live.muted ? 'Unmute' : 'Mute'}
-            </button>
-            <div className="h-2 w-32 overflow-hidden rounded-full bg-[var(--ca-surface-muted)]"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${Math.min(100, live.micLevel * 300)}%` }} /></div>
-            {(live.phase === 'idle' || live.error) && !finishing && !reportFailed && activeLiveContextId && (
-              <button type="button" onClick={retryLiveInterview} className="rounded-xl border border-[var(--ca-border)] px-4 py-2.5 text-sm text-primary">
-                Retry interviewer
-              </button>
+              </section>
             )}
-            <button type="button" disabled={finishing || live.phase === 'connecting' || (!reportFailed && !live.captions.length)} onClick={() => void finishInterview()} className="ml-auto rounded-xl px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50" style={{ backgroundColor: 'var(--ca-accent-solid)' }}>
-              {finishing ? <Loader2 className="animate-spin" size={16} /> : reportFailed ? 'Retry report' : 'Finish & Generate Report'}
-            </button>
-            <button type="button" disabled={finishing} onClick={cancelInterview} className="rounded-xl border border-[var(--ca-border)] px-4 py-2.5 text-sm text-secondary disabled:opacity-50">Cancel</button>
           </div>
+
+          <footer aria-label="Interview controls" className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-3 shadow-sm sm:px-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={live.toggleMute} disabled={!showCamera} className={LIVE_BUTTON}>
+                {live.muted ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />} {live.muted ? 'Unmute' : 'Mute'}
+              </button>
+              {showCamera && (
+                <div className="flex items-center gap-2" aria-hidden="true">
+                  <AudioLines size={15} className="text-muted" />
+                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--ca-surface-muted)] sm:w-28">
+                    <div className="h-full rounded-full bg-emerald-600 motion-safe:transition-[width] dark:bg-emerald-400" style={{ width: `${live.muted ? 0 : Math.min(100, live.micLevel * 300)}%` }} />
+                  </div>
+                </div>
+              )}
+              {(live.phase === 'idle' || live.error) && !finishing && !reportFailed && activeLiveContextId && (
+                <button type="button" onClick={retryLiveInterview} className={LIVE_BUTTON}>Retry interviewer</button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={finishing} onClick={cancelInterview} className={LIVE_BUTTON}>Cancel</button>
+              <button type="button" disabled={finishing || live.phase === 'connecting' || (!reportFailed && !live.captions.length)} onClick={() => void finishInterview()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ca-accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--ca-accent-text)] transition-[filter] hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">
+                {finishing ? <Loader2 className="motion-safe:animate-spin" size={16} aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
+                {finishing ? 'Generating report…' : reportFailed ? 'Retry report' : 'Finish & Generate Report'}
+              </button>
+            </div>
+          </footer>
         </div>
       ) : (
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(14rem,1fr)]">
