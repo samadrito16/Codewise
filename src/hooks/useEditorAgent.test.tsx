@@ -33,12 +33,13 @@ beforeEach(() => {
   mocks.locked = false;
 });
 
-function setup() {
+function setup(openPanel?: () => void) {
   const model = { getValue: () => 'a', getVersionId: () => 1 };
   const instance = { getModel: () => model, onDidChangeModel: () => ({ dispose() {} }),
-    updateOptions: vi.fn(), trigger: vi.fn() };
+    updateOptions: vi.fn(), trigger: vi.fn(), addAction: vi.fn(() => ({ dispose() {} })),
+    getSelection: () => ({ isEmpty: () => false, startLineNumber: 1, endLineNumber: 1, endColumn: 2 }) };
   const execute = vi.fn().mockResolvedValue({ ok: true, message: 'Ran code' });
-  const context = { code: 'a', language: 'python', revision: 'initial', running: false, execute };
+  const context = { code: 'a', language: 'python', revision: 'initial', running: false, execute, openPanel };
   const hook = renderHook(props => useEditorAgent(props), { initialProps: context });
   act(() => hook.result.current.mount(instance as never, {} as never));
   const submit = async () => {
@@ -47,7 +48,7 @@ function setup() {
     await waitFor(() => expect(hook.result.current.pendingEdit).toBeDefined());
     return { request };
   };
-  return { ...hook, context, execute, model, submit };
+  return { ...hook, context, execute, model, submit, instance };
 }
 
 it('reviews before accepting and carries run authorization and stdin through', async () => {
@@ -118,4 +119,20 @@ it('does not continue a fix session after credit exhaustion', async () => {
   await act(async () => { result.current.decideReview(true); await request; });
   expect(streamEditorAgent).toHaveBeenCalledTimes(2);
   expect(result.current.turns.at(-1)?.notice).toBe('Credits exhausted');
+});
+
+it('registers selection actions and sends the seeded selection with the full source', async () => {
+  const openPanel = vi.fn();
+  const { result, instance } = setup(openPanel);
+  expect(instance.addAction).toHaveBeenCalledTimes(5);
+  const actions = instance.addAction.mock.calls as unknown as [{ precondition: string; run: () => void }][];
+  expect(actions.every(([action]) => action.precondition === 'editorHasSelection')).toBe(true);
+  act(() => actions[0][0].run());
+  expect(openPanel).toHaveBeenCalledOnce();
+  expect(result.current.quickDraft?.prompt).toBe('Explain the selected code.');
+  vi.mocked(streamEditorAgent).mockResolvedValueOnce({ ...reply(), actions: [] });
+  await act(async () => { await result.current.submit(result.current.quickDraft!.prompt); });
+  expect(streamEditorAgent).toHaveBeenCalledWith(expect.objectContaining({
+    code: 'a', selection: { startLine: 1, endLine: 1 },
+  }), expect.anything(), expect.any(Function));
 });

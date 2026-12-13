@@ -25,6 +25,11 @@ export function EditorAgentChat({ agent, title, onClose }: {
 
   useEffect(() => { void refreshStatus(); }, [refreshStatus]);
   useEffect(() => {
+    if (!agent.quickDraft) return;
+    setDraft(agent.quickDraft.prompt);
+    composer.current?.focus();
+  }, [agent.quickDraft]);
+  useEffect(() => {
     if (followTail.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [agent.turns, agent.busy]);
 

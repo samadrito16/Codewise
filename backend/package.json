@@ -24,7 +24,7 @@
     "eval:ai:editor-live": "tsx tests/ai/runEditorEvaluation.ts",
     "test:ai:editor-eval": "tsx --test tests/ai/editorEvaluation.test.ts",
     "test:ai:typecheck": "tsc --project tests/ai/tsconfig.json",
-    "test:ai:live": "tsx --test tests/ai/liveSession.test.ts tests/ai/liveRelay.test.ts tests/ai/editorAgent.test.ts tests/ai/interviewResume.test.ts",
+    "test:ai:live": "tsx --test tests/ai/liveSession.test.ts tests/ai/liveRelay.test.ts tests/ai/editorAgent.test.ts tests/ai/editorContext.test.ts tests/ai/interviewResume.test.ts",
     "test:ai:ci": "npm run test:ai:typecheck && npm run test:ai:gates && npm run test:ai:redteam && npm run test:ai:eval && npm run test:ai:interview-eval && npm run test:ai:editor-eval && npm run test:ai:live",
     "test:ai:phase0": "tsx tests/aiPhase0.test.ts",
     "test:ai:phase1": "tsx tests/aiPhase1.test.ts",

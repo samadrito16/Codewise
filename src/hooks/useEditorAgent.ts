@@ -11,6 +11,13 @@ type Monaco = typeof import('monaco-editor');
 type Verification = { effects: LiveEditorEffects; version: number };
 type PendingEdit = Extract<EditorAgentAction, { type: 'rewrite' }> & { summary: string; badge: string };
 const REVIEW_KEY = 'codewise-review-focused-ai-edits';
+const selectionActions = [
+  ['explain', 'Explain', 'Explain the selected code.'],
+  ['fix', 'Fix', 'Fix the selected code.'],
+  ['refactor', 'Refactor', 'Refactor the selected code.'],
+  ['tests', 'Add tests', 'Add tests for the selected code.'],
+  ['optimize', 'Optimize', 'Optimize the selected code.'],
+] as const;
 type FailedRun = { code: string; output?: string; error?: string };
 type ExecutionResult = LiveEditorActionResult & { failure?: FailedRun };
 type EditorContext = Pick<EditorAgentRequest, 'code' | 'language' | 'consoleOutput' | 'consoleError' | 'pendingInputPrompt'> & {
@@ -18,6 +25,7 @@ type EditorContext = Pick<EditorAgentRequest, 'code' | 'language' | 'consoleOutp
   running: boolean;
   locked?: boolean;
   liveActions?: boolean;
+  openPanel?: () => void;
   failedRun?: FailedRun;
   execute: (options: { stdin?: string; appendToPending?: boolean }) => Promise<ExecutionResult>;
 };
@@ -39,6 +47,8 @@ export function useEditorAgent(context: EditorContext) {
   contextRef.current = context;
   const editor = useRef<Editor>();
   const modelSubscription = useRef<{ dispose: () => void }>();
+  const menuActions = useRef<{ dispose: () => void }[]>([]);
+  const selected = useRef<{ snapshot: Verification; range: NonNullable<EditorAgentRequest['selection']> }>();
   const effects = useRef<LiveEditorEffects>();
   const lastRewrite = useRef<Verification>();
   const getRunVerification = () => {
@@ -53,6 +63,7 @@ export function useEditorAgent(context: EditorContext) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [pendingEdit, setPendingEdit] = useState<PendingEdit>();
+  const [quickDraft, setQuickDraft] = useState<{ prompt: string }>();
   const reviewDecision = useRef<(accepted: boolean) => void>();
   const [alwaysReview, setAlwaysReview] = useState(() => {
     try { return localStorage.getItem(REVIEW_KEY) !== 'false'; } catch { return true; }
@@ -68,6 +79,7 @@ export function useEditorAgent(context: EditorContext) {
   useEffect(() => () => {
     active.current?.abort();
     modelSubscription.current?.dispose();
+    menuActions.current.forEach(action => action.dispose());
     for (const controller of effectModels.current.values()) controller.dispose();
     effectModels.current.clear();
   }, []);
@@ -76,6 +88,26 @@ export function useEditorAgent(context: EditorContext) {
   const mount = useCallback((instance: Editor, monaco: Monaco) => {
     editor.current = instance;
     modelSubscription.current?.dispose();
+    menuActions.current.forEach(action => action.dispose());
+    menuActions.current = contextRef.current.openPanel && !contextRef.current.locked ? selectionActions.map(([id, label, prompt], index) =>
+      instance.addAction({
+        id: `codewise.ai.${id}`, label: `AI: ${label}`, precondition: 'editorHasSelection',
+        contextMenuGroupId: 'codewise.ai', contextMenuOrder: index,
+        run: () => {
+          if (!availableRef.current || integrityLockedRef.current || active.current) return;
+          const controller = effects.current;
+          const selection = instance.getSelection();
+          if (!controller || !selection || selection.isEmpty()) return;
+          selected.current = {
+            snapshot: { effects: controller, version: controller.model.getVersionId() },
+            range: { startLine: selection.startLineNumber,
+              endLine: selection.endColumn === 1 && selection.startLineNumber < selection.endLineNumber
+                ? selection.endLineNumber - 1 : selection.endLineNumber },
+          };
+          setQuickDraft({ prompt });
+          contextRef.current.openPanel?.();
+        },
+      })) : [];
     const changed = () => refreshEffects(count => count + 1);
     function selectModel() {
       const model = instance.getModel();
@@ -208,6 +240,11 @@ export function useEditorAgent(context: EditorContext) {
     if (!request) return;
     const { signal } = request;
     let id = 0;
+    const selection = failedRun ? undefined : selected.current;
+    if (!failedRun) {
+      selected.current = undefined;
+      setQuickDraft(undefined);
+    }
     let failure = failedRun;
     let allowRun = false;
     let stdin: string | undefined;
@@ -239,11 +276,15 @@ export function useEditorAgent(context: EditorContext) {
         setTurns(previous => [...previous.slice(-98), user, { id, role: 'assistant', text: '', attemptBadge: badge }]);
         const snapshot = { effects: controller, version: model.getVersionId() };
         if (code.length > 24_576) throw new Error('The editor assistant supports up to 24,576 characters of code.');
+        if (!attempt && selection && (selection.snapshot.effects !== controller || selection.snapshot.version !== snapshot.version)) {
+          throw new Error('The selected code changed. Select the lines again.');
+        }
         const result = await streamEditorAgent({
           prompt, code, language: source.language, consoleOutput: (attempt ? failure?.output : source.consoleOutput)?.slice(-8192),
           consoleError: (attempt ? failure?.error : source.consoleError)?.slice(-8192),
           pendingInputPrompt: attempt ? undefined : source.pendingInputPrompt?.slice(0, 1024),
           history: history.slice(-8), trackedMarkers: controller.trackedMarkers.slice(0, 40), singleAttempt: true,
+          selection: attempt ? undefined : selection?.range,
         }, signal, delta => updateTurn(id, turn => ({ ...turn, text: turn.text + delta })));
         signal.throwIfAborted();
         updateTurn(id, turn => ({ ...turn, text: result.summary, masked: result.maskedSecrets.length > 0 }));
@@ -338,7 +379,7 @@ export function useEditorAgent(context: EditorContext) {
       const failure = contextRef.current.failedRun;
       if (failure) return submit('Fix the failing run', failure);
     },
-    pendingEdit, decideReview, handleReviewKey, alwaysReview, language: context.language,
+    pendingEdit, decideReview, handleReviewKey, alwaysReview, language: context.language, quickDraft,
     setAlwaysReview: (value: boolean) => {
       setAlwaysReview(value);
       try { localStorage.setItem(REVIEW_KEY, String(value)); } catch { /* session preference still works */ }
@@ -347,7 +388,7 @@ export function useEditorAgent(context: EditorContext) {
     ready: Boolean(effects.current) && !context.running,
     hasMarkers: Boolean(effects.current?.trackedMarkers.length),
     canRevert: effects.current?.canRevert ?? false,
-    newChat: () => { stop(); setTurns([]); },
+    newChat: () => { stop(); setTurns([]); selected.current = undefined; setQuickDraft(undefined); },
     clear: () => { if (!active.current) effects.current?.clear(); },
     getRunVerification,
     completeRun: (code: string, lang: string, clearDebug: boolean, verification?: Verification) => {

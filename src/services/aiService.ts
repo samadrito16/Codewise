@@ -255,6 +255,7 @@ export interface EditorAgentRequest {
   code: string;
   language: string;
   singleAttempt?: boolean;
+  selection?: { startLine: number; endLine: number };
   consoleOutput?: string;
   consoleError?: string;
   pendingInputPrompt?: string;

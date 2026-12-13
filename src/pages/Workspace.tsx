@@ -532,6 +532,7 @@ function WorkspaceSession({
   const revision = useMemo(() => JSON.stringify([problem.id, language, code, selectedCase?.id, selectedCase?.input,
     runnerState, executionResult, executionError]), [problem.id, language, code, selectedCase, runnerState, executionResult, executionError]);
   const agent = useEditorAgent({
+    openPanel: () => { setActiveTab('Editor AI'); setDescriptionCollapsed(false); },
     code, language, revision, running: runnerState === 'running', locked: !hasAiCoach || hideAiAutocomplete,
     liveActions: false, consoleError: currentFailure,
     failedRun: currentFailure ? { code, error: currentFailure } : undefined,
