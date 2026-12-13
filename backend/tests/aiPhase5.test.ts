@@ -9,13 +9,13 @@ import cookieParser from 'cookie-parser';
 const scratch = await mkdtemp(join(tmpdir(), 'codewise-ai-phase5-'));
 Object.assign(process.env, {
   DB_PATH: join(scratch, 'db.json'), AI_STORE_PATH: join(scratch, 'ai.json'),
-  DATABASE_URL: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', ONLINECOMPILER_API_KEY: '',
+  DATABASE_URL: '', GEMINI_API_KEY: '', GROQ_API_KEY: '', ONLINECOMPILER_API_KEY: '',
   AI_PRIMARY_PROVIDER: 'gemini', AI_FALLBACK_PROVIDER: 'none', AI_ENABLED: 'true', AI_GEMINI_EMBEDDING_MODEL: '',
 });
 const { db } = await import('../src/db/database.js');
 const { getAiRepository } = await import('../src/services/ai/repository.js');
 const { executeAiRequest } = await import('../src/services/ai/pipeline.js');
-const { ModelRouter } = await import('../src/services/ai/providers/router.js');
+const { ModelRouter, resolveChatModelSelection, clampReasoningEffortForModel } = await import('../src/services/ai/providers/router.js');
 const { GeminiProvider } = await import('../src/services/ai/providers/geminiProvider.js');
 const { config } = await import('../src/config.js');
 const { resolveLocale } = await import('../src/services/ai/languages.js');
@@ -56,6 +56,7 @@ try {
   }
 
   const asked: string[] = [];
+  const requestedEfforts: Array<string | undefined> = [];
   let judgeCalls = 0;
   let regularCalls = 0;
   let answer = 'Use a queue to visit a graph in layers.';
@@ -71,6 +72,7 @@ try {
           judgeCalls++;
         } else {
           assert.equal(request.onToken, undefined, 'Concept answers must finish before any provider tokens are sent');
+          requestedEfforts.push(request.reasoningEffort);
           regularCalls++;
         }
         return { text: request.jsonSchema ? JSON.stringify(verdict) : answer,
@@ -168,6 +170,110 @@ try {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pcm: 'A'.repeat(128) }),
   });
   assert.equal(guestDictation.status, 401);
+
+  // Paid vs free reasoningEffort gating on normal AI chat
+  const paidEffort = await executeAiRequest({
+    ...base,
+    mode: 'concept',
+    model: 'gemini-4-hydrogen',
+    prompt: 'When should I use Dijkstra vs Bellman-Ford?',
+    reasoningEffort: 'xhigh',
+  }, { repo, router });
+  assert.equal(paidEffort.status, 200);
+  assert.equal(requestedEfforts.at(-1), 'xhigh');
+
+  // Auto model routing according to query + deeperReasoning + token-first effort clamping
+  const deepAutoWithDeeper = resolveChatModelSelection({
+    requestedModel: 'auto',
+    prompt: 'Prove the loop invariant for dynamic programming state transitions in knapsack.',
+    deeperReasoning: true,
+    hasGemini: true,
+    hasGroq: true,
+  });
+  assert.equal(deepAutoWithDeeper.provider, 'gemini');
+  assert.equal(deepAutoWithDeeper.modelOverride, 'gemini-4-hydrogen');
+  assert.equal(deepAutoWithDeeper.reasoningEffort, 'high');
+
+  const deepAutoDefault = resolveChatModelSelection({
+    requestedModel: 'auto',
+    prompt: 'Explain dynamic programming state transitions in knapsack.',
+    deeperReasoning: false,
+    hasGemini: true,
+    hasGroq: true,
+  });
+  assert.equal(deepAutoDefault.reasoningEffort, 'low');
+
+  const quickAuto = resolveChatModelSelection({
+    requestedModel: 'auto',
+    prompt: 'What is O(1)?',
+    deeperReasoning: false,
+    hasGemini: true,
+    hasGroq: true,
+  });
+  assert.equal(quickAuto.provider, 'gemini');
+  assert.equal(quickAuto.modelOverride, 'gemini-3.5-flash-lite');
+  assert.equal(quickAuto.reasoningEffort, 'minimal');
+
+  const autoDeeperDeepRes = await executeAiRequest({
+    ...base,
+    mode: 'concept',
+    model: 'auto',
+    deeperReasoning: true,
+    prompt: 'Compare Dijkstra vs Bellman-Ford complexity and negative edge handling.',
+  }, { repo, router });
+  assert.equal(autoDeeperDeepRes.status, 200);
+  assert.equal(requestedEfforts.at(-1), 'high');
+
+  const autoDeeperStdRes = await executeAiRequest({
+    ...base,
+    mode: 'concept',
+    model: 'auto',
+    deeperReasoning: true,
+    prompt: 'How does a hash map handle collisions in Python, and when should you choose separate chaining versus open addressing in practice?',
+  }, { repo, router });
+  assert.equal(autoDeeperStdRes.status, 200);
+  assert.equal(requestedEfforts.at(-1), 'medium');
+
+  const freeDeeperHttp = await fetch(baseUrl + '/concept', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: 'Explain topological sorting.', model: 'auto', deeperReasoning: true }),
+  });
+  assert.equal(freeDeeperHttp.status, 403);
+  assert.equal(((await freeDeeperHttp.json()) as { error?: { code?: string } }).error?.code, 'PLAN_UPGRADE_REQUIRED');
+
+  const groqSelection = resolveChatModelSelection({
+    requestedModel: 'openai/gpt-oss-120b',
+    prompt: 'Explain trie deletion.',
+    hasGemini: true,
+    hasGroq: true,
+  });
+  assert.equal(groqSelection.provider, 'groq');
+  assert.equal(groqSelection.modelOverride, 'openai/gpt-oss-120b');
+  assert.equal(clampReasoningEffortForModel('gemini-3.8-flash', 'xhigh'), 'high');
+  assert.equal(clampReasoningEffortForModel('openai/gpt-oss-120b', 'xhigh'), 'high');
+  assert.equal(clampReasoningEffortForModel('openai/gpt-oss-20b', 'minimal'), 'low');
+  assert.equal(clampReasoningEffortForModel('gemini-4-hydrogen', 'xhigh'), 'xhigh');
+
+  const freeUser = { ...user, id: 'phase5-free-learner', plan: 'free' as const };
+  await assert.rejects(
+    executeAiRequest({
+      user: freeUser,
+      catalogUserId: freeUser.id,
+      mode: 'concept',
+      prompt: 'Explain topological sorting.',
+      reasoningEffort: 'high',
+    }, { repo, router }),
+    (err: { statusCode?: number; code?: string }) => err.statusCode === 403 && err.code === 'PLAN_UPGRADE_REQUIRED',
+  );
+  const freeHttp = await fetch(baseUrl + '/concept', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: 'Explain topological sorting.', reasoningEffort: 'high' }),
+  });
+  assert.equal(freeHttp.status, 403);
+  assert.equal(((await freeHttp.json()) as { error?: { code?: string } }).error?.code, 'PLAN_UPGRADE_REQUIRED');
+
   await db.saveInterviewRound('live-phase5', { userId: user.id, expiresAt: Date.now() + 60000, questions: [] });
   const locked = await executeAiRequest({ ...base, mode: 'concept', prompt: 'What is binary search?' }, { repo, router });
   assert.equal(locked.status, 403);

@@ -129,6 +129,8 @@ export interface TranscriptEvidence {
 }
 
 export type AnswerEvaluation = z.infer<typeof AnswerEvaluationSchema> & {
+  practiceSkills?: { correctness: number | null; depth: number | null };
+  interviewerNote?: string;
   scoreEvidence?: Record<keyof z.infer<typeof AnswerEvaluationSchema>['scores'], TranscriptEvidence[]>;
 };
 

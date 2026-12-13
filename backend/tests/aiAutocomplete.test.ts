@@ -8,7 +8,7 @@ import type { PublicUser } from '../src/types/index.js';
 const scratch = await mkdtemp(join(tmpdir(), 'codewise-ai-autocomplete-'));
 Object.assign(process.env, {
   DB_PATH: join(scratch, 'db.json'), AI_STORE_PATH: join(scratch, 'ai.json'),
-  DATABASE_URL: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', AI_ENABLED: 'true',
+  DATABASE_URL: '', GEMINI_API_KEY: '', GROQ_API_KEY: '', AI_ENABLED: 'true',
   AI_AUTOCOMPLETE_DAILY_GUEST: '25', AI_AUTOCOMPLETE_DAILY_FREE: '150',
 });
 

@@ -327,7 +327,7 @@ export default function StandaloneEditor() {
 
   // Output console state
   const [output, setOutput] = useState<string>('');
-  const [runContext, setRunContext] = useState<{ code: string; language: EditorLanguage; stdout: string; stderr?: string }>();
+  const [runContext, setRunContext] = useState<{ code: string; language: EditorLanguage; stdout: string; stderr?: string; failed?: boolean }>();
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const runningRef = useRef(false);
@@ -405,8 +405,11 @@ export default function StandaloneEditor() {
     : undefined;
   const revision = useMemo(() => (++editorRevision).toString(36), [language, code, activeInput, isRunning, runContext]);
   const agent = useEditorAgent({
+    openPanel: () => setAssistantOpen(true),
+    fileName,
     code, language, revision, running: isRunning, pendingInputPrompt,
     consoleOutput: currentRun?.stdout, consoleError: currentRun?.stderr,
+    failedRun: currentRun?.failed && !activeInput ? { code, output: currentRun.stdout, error: currentRun.stderr } : undefined,
     execute: executeFromAi,
   });
   useLivePageContext({
@@ -575,7 +578,10 @@ export default function StandaloneEditor() {
 
       const cleanCode = res.success && !res.needsInput
         ? agent.completeRun(source, language, !res.stderr?.trim(), verification) : source;
-      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: res.stderr || (res.success ? undefined : res.details || res.verdict) });
+      const error = res.stderr || (res.success ? undefined : res.details || res.verdict);
+      // The server adapter attaches verdict details only when a program ran.
+      const programFailed = !res.success && (res.engine !== 'server' || Boolean(res.details));
+      setRunContext({ code: cleanCode, language, stdout: res.stdout, stderr: error, failed: programFailed });
       if (!submitted?.ended && (res.needsInput || (!res.success && reportsMissingInput(res.stderr ?? '')))) {
         setOutput(res.stdout);
         setPendingInput({ kind: isBrowserRun ? 'line' : 'batch', stdin, code: source, language });
@@ -602,12 +608,13 @@ export default function StandaloneEditor() {
       }
 
       setOutput(logs.join('\n'));
-      return res.success ? 'finished' : 'error';
+      if (res.success) return 'finished';
+      return programFailed ? { code: source, output: res.stdout, error } : { unavailable: error || 'Execution is unavailable.' };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setOutput(`[Execution Exception]\n${message}`);
       setRunContext({ code: source, language, stdout: '', stderr: message });
-      return 'error';
+      return { unavailable: message };
     } finally {
       runningRef.current = false;
       setIsRunning(false);
@@ -642,7 +649,10 @@ export default function StandaloneEditor() {
       : handleRunCode(stdin === undefined ? undefined : { stdin, ended: false, fresh: true }, true));
     if (!outcome || outcome === 'busy') return { ok: false, message: 'The editor or console is busy.' };
     if (outcome === 'waiting') return { ok: true, message: stdin === undefined ? 'Waiting for stdin' : 'Sent stdin · Waiting for more input' };
-    if (outcome === 'error') return { ok: true, message: stdin === undefined ? 'Run reported an error' : 'Run with stdin reported an error' };
+    if (typeof outcome === 'object') {
+      if (outcome.unavailable !== undefined) return { ok: false, message: outcome.unavailable };
+      return { ok: true, message: 'Run reported an error', failure: outcome };
+    }
     return { ok: true, message: stdin === undefined ? 'Ran code' : 'Ran with stdin' };
   }
 
@@ -657,6 +667,7 @@ export default function StandaloneEditor() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (assistantOpen && agent.handleReviewKey(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (e.key === 'Escape' && agent.canStop && agent.stop()) {
         e.preventDefault();
@@ -711,7 +722,7 @@ export default function StandaloneEditor() {
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output, agent.editing, agent.canStop, agent.stop, agent.draftForStorage]);
+  }, [code, language, isRunning, shortcutsOpen, assistantOpen, activeInput, output, agent.editing, agent.canStop, agent.stop, agent.draftForStorage, agent.handleReviewKey]);
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;

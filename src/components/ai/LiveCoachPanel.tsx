@@ -20,6 +20,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 import { AiCloseButton, AiCreditsPill, AiHeaderIcon, AiWaveformMeter } from './AiUiPrimitives';
 import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
+import { LIVE_COACH_REASONING_LEVELS, ReasoningEffortSlider } from './ReasoningEffortSlider';
+import type { ReasoningEffort } from '../../services/aiService';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -90,7 +92,13 @@ export function LiveCoachContent({
   hideHeader?: boolean;
 }) {
   const { liveCoach: live, status, drawerAvailable, openDrawer } = useAi();
-  const { setLiveCoachDeeperReasoning } = useApp();
+  const app = useApp();
+  const [localEffort, setLocalEffort] = useState<ReasoningEffort>('medium');
+  const { setLiveCoachDeeperReasoning } = app;
+  const reasoningEffort = app.reasoningEffort ?? localEffort;
+  const setReasoningEffort = app.setReasoningEffort ?? setLocalEffort;
+  const isFreePlan = !status?.plan || status.plan === 'free';
+  const deeperReasoningOn = !isFreePlan && Boolean(live.deeperReasoning);
   const { user } = useAuth();
   const preview = useRef<HTMLVideoElement>(null);
   const lastCaption = useRef<HTMLDivElement>(null);
@@ -416,26 +424,44 @@ export function LiveCoachContent({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4">
-              <div className="space-y-0.5">
-                <p id="live-coach-reasoning-label" className="text-xs font-medium text-primary">Deeper reasoning</p>
-                <p id="live-coach-reasoning-description" className="text-xs text-muted">
-                  {reasoningUnsupported ? 'Unavailable with the server’s current Live Coach model.'
-                    : 'Spend more time working through complex questions.'}
-                </p>
+            <div className="space-y-3 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)] p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0 space-y-0.5">
+                  <p id="live-coach-reasoning-label" className="text-xs font-medium text-primary">Deeper reasoning</p>
+                  <p id="live-coach-reasoning-description" className="text-xs text-muted">
+                    {reasoningUnsupported
+                      ? 'Unavailable with the server’s current Live Coach model.'
+                      : 'Spend more time working through complex questions.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-labelledby="live-coach-reasoning-label"
+                  aria-describedby="live-coach-reasoning-description"
+                  aria-checked={deeperReasoningOn}
+                  disabled={connecting || isFreePlan || (reasoningUnsupported && !deeperReasoningOn)}
+                  onClick={() => setLiveCoachDeeperReasoning(!live.deeperReasoning)}
+                  className="apple-switch shrink-0 disabled:opacity-50"
+                >
+                  <span className="apple-switch-thumb" />
+                </button>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-labelledby="live-coach-reasoning-label"
-                aria-describedby="live-coach-reasoning-description"
-                aria-checked={live.deeperReasoning}
-                disabled={connecting || (reasoningUnsupported && !live.deeperReasoning)}
-                onClick={() => setLiveCoachDeeperReasoning(!live.deeperReasoning)}
-                className="apple-switch shrink-0 disabled:opacity-50"
-              >
-                <span className="apple-switch-thumb" />
-              </button>
+
+              {(deeperReasoningOn || isFreePlan) && !reasoningUnsupported && (
+                <div className="border-t border-[var(--ca-border)] pt-3">
+                  <ReasoningEffortSlider
+                    value={reasoningEffort}
+                    onChange={setReasoningEffort}
+                    supportedLevels={LIVE_COACH_REASONING_LEVELS}
+                    fallbackValue="high"
+                    disabled={connecting}
+                    locked={isFreePlan}
+                    compact
+                    ariaLabel="Live Coach reasoning effort"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="pt-1">

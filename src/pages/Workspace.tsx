@@ -35,6 +35,8 @@ import { apiRequest } from '../lib/api';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { runCode, submitCode, type ExecutionResponse } from '../services/executionService';
 import { AiCoachPanel } from '../components/ai/AiCoachPanel';
+import { EditorAgentChat } from '../components/ai/EditorAgentChat';
+import { useEditorAgent } from '../hooks/useEditorAgent';
 import AiAutocompleteStatus from '../components/ai/AiAutocompleteStatus';
 import { useLivePageContext } from '../hooks/useLivePageContext';
 import { useAi } from '../context/AiContext';
@@ -80,6 +82,24 @@ import type { Problem } from '../types';
 type RunnerAction = 'run' | 'submit';
 type RunnerState = 'idle' | 'running' | 'completed' | 'error';
 type ConsoleTab = 'testcases' | 'console';
+
+function limitEditorContextText(text: string, bytes: number) {
+  const encoder = new TextEncoder();
+  let start = 0;
+  let end = Math.min(text.length, bytes);
+  while (start < end) {
+    const middle = Math.ceil((start + end) / 2);
+    if (encoder.encode(JSON.stringify(text.slice(0, middle))).length <= bytes) start = middle;
+    else end = middle - 1;
+  }
+  return text.slice(0, start);
+}
+
+function describeVisibleFailure(result: ExecutionResponse) {
+  const failed = result.cases.find(test => !test.passed);
+  return [result.verdict, failed && `Visible input: ${failed.input}\nExpected: ${failed.expected}\nActual: ${failed.actual}`,
+    failed?.stderr || result.stderr].filter(Boolean).join('\n').slice(0, 3200);
+}
 
 export default function Workspace() {
   const { problemId } = useParams();
@@ -268,6 +288,7 @@ function WorkspaceSession({
     toggleProblemInCollection,
   } = useProblemStudyData();
   const [activeTab, setActiveTab] = useState('Description');
+  const [assistMode, setAssistMode] = useState<'coach' | 'full'>('coach');
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('testcases');
   const [consoleCollapsed, setConsoleCollapsed] = useState(true);
   const [runnerState, setRunnerState] = useState<RunnerState>('idle');
@@ -280,7 +301,8 @@ function WorkspaceSession({
   });
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
-  const [visibleFailure, setVisibleFailure] = useState<{ code: string; language: string; summary: string }>();
+  const [visibleRun, setVisibleRun] = useState<{ code: string; language: string; summary: string; failed: boolean }>();
+  const visibleFailure = visibleRun?.failed ? visibleRun : undefined;
   const [previousCodeBeforeAiFix, setPreviousCodeBeforeAiFix] = useState<{ problemId: string; language: string; code: string } | null>(null);
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
@@ -435,35 +457,35 @@ function WorkspaceSession({
     return () => registerNavigationGuard(null);
   }, [isUnsaved, registerNavigationGuard]);
 
-  const requestExecution = useCallback(async (action: RunnerAction) => {
+  const requestExecution = useCallback(async (action: RunnerAction, source = code, stdin?: string) => {
     setRunnerAction(action);
     setConsoleTab('console');
     setConsoleCollapsed(false);
     setRunnerState('running');
     setExecutionError(null);
-    setVisibleFailure(undefined);
+    setVisibleRun(undefined);
     setActiveResultCaseIndex(0);
 
     if (action === 'run') {
       announce(`Running ${CODE_LANGUAGE_META[language].label} solution…`);
       try {
-        const customInput = selectedCase && selectedCase.source === 'custom' ? selectedCase.input : undefined;
+        const customInput = stdin ?? (selectedCase && selectedCase.source === 'custom' ? selectedCase.input : undefined);
         const res = await runCode({
           problemId: problem.id,
           contestId: contestId ?? undefined,
-          code,
+          code: source,
           language,
           customInput,
         });
         setExecutionResult(res);
-        if (!isContestMode && !customInput && res.verdict !== 'Accepted') {
-          const failed = res.cases.find(test => !test.passed);
-          const lines = [res.verdict, failed && `Visible input: ${failed.input}\nExpected: ${failed.expected}\nActual: ${failed.actual}`,
-            failed?.stderr || res.stderr];
-          setVisibleFailure({ code, language, summary: lines.filter(Boolean).join('\n').slice(0, 3200) });
+        if (!isContestMode && !customInput) {
+          const failed = res.verdict !== 'Accepted';
+          const summary = failed ? describeVisibleFailure(res) : `${res.totalPassed}/${res.totalTests} visible cases passed.`;
+          setVisibleRun({ code: source, language, summary, failed });
         }
         setRunnerState('completed');
         announce(`Run completed: ${res.verdict}. ${res.totalPassed} of ${res.totalTests} tests passed.`);
+        return res;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         setExecutionError(msg);
@@ -525,10 +547,41 @@ function WorkspaceSession({
     }
   }, [announce, code, contestId, estimatedPracticeSeconds, isContestMode, language, problem.id, recordSubmission, selectedCase, problem, dailyParam, todayKey]);
 
+  const currentFailure = visibleFailure?.code === code && visibleFailure.language === language ? visibleFailure.summary : undefined;
+  const currentVisibleRun = visibleRun?.code === code && visibleRun.language === language ? visibleRun.summary : undefined;
+  const agentProblem = useMemo(() => hasAiCoach && !hideAiAutocomplete ? {
+    title: limitEditorContextText(problem.title, 256),
+    statement: limitEditorContextText(problem.description, 2800),
+    constraints: [limitEditorContextText(problem.constraints.join('\n'), 950)],
+  } : undefined, [hasAiCoach, hideAiAutocomplete, problem]);
+  const revision = useMemo(() => JSON.stringify([problem.id, language, code, assistMode, selectedCase?.id, selectedCase?.input,
+    runnerState, executionResult, executionError]), [problem.id, language, code, assistMode, selectedCase, runnerState, executionResult, executionError]);
+  const agent = useEditorAgent({
+    openPanel: () => { setActiveTab('Editor AI'); setDescriptionCollapsed(false); },
+    code, language, revision, running: runnerState === 'running', locked: !hasAiCoach || hideAiAutocomplete,
+    liveActions: false, consoleError: currentFailure,
+    fileName: `solution.${CODE_LANGUAGE_META[language].extension}`,
+    problem: agentProblem,
+    assistMode,
+    testResults: currentVisibleRun ? { summary: limitEditorContextText(currentVisibleRun, 4000), failures: [] } : undefined,
+    failedRun: currentFailure ? { code, error: currentFailure } : undefined,
+    execute: async ({ stdin, appendToPending }) => {
+      if (!hasAiCoach || hideAiAutocomplete || appendToPending) return { ok: false, message: 'This run is unavailable.' };
+      const source = editorRef.current?.getValue() ?? code;
+      const result = await requestExecution('run', source, stdin);
+      if (!result) return { ok: false, message: 'The run could not finish.' };
+      const visibleRun = stdin === undefined && selectedCase?.source !== 'custom';
+      return { ok: true, message: result.verdict, failure: visibleRun && result.verdict !== 'Accepted' ? {
+        code: source, output: result.stdout, error: describeVisibleFailure(result),
+      } : undefined };
+    },
+  });
+
   // Synchronize Monaco Editor line highlight and execution gutter arrow
   // Sensible workspace keyboard shortcuts (capture phase so Ctrl+S / Ctrl+Enter work inside Monaco).
   useEffect(() => {
     const handleWorkspaceKeyDown = (event: KeyboardEvent) => {
+      if (activeTab === 'Editor AI' && !descriptionCollapsed && agent.handleReviewKey(event)) return;
       const mod = event.ctrlKey || event.metaKey;
       const lowerKey = event.key.toLowerCase();
 
@@ -597,6 +650,8 @@ function WorkspaceSession({
     window.addEventListener('keydown', handleWorkspaceKeyDown, true);
     return () => window.removeEventListener('keydown', handleWorkspaceKeyDown, true);
   }, [
+    activeTab,
+    agent.handleReviewKey,
     announce,
     descriptionCollapsed,
     nextProblem,
@@ -851,7 +906,7 @@ function WorkspaceSession({
         <div className="workspace-tabs">
           <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto" role="tablist" aria-label="Problem information">
             {(isContestMode ? ['Description', 'Notes', 'Submissions'] :
-              ['Description', 'Notes', 'Submissions', 'Solutions', ...(hasAiCoach ? ['AI Coach'] : [])]).map((tab) => (
+              ['Description', 'Notes', 'Submissions', 'Solutions', ...(hasAiCoach ? ['AI Coach', 'Editor AI'] : [])]).map((tab) => (
               <button
                 key={tab}
                 role="tab"
@@ -1008,6 +1063,20 @@ function WorkspaceSession({
               ) : (
                 <SubmissionsEmptyState problemTitle={problem.title} markedSolvedLocally={solved}/>
               )
+            ) : activeTab === 'Editor AI' && hasAiCoach && !hideAiAutocomplete ? (
+              <div className="h-full min-h-[26rem]">
+                <label className="flex items-center gap-2 p-2 text-xs text-muted">
+                  Help mode
+                  <select value={assistMode} disabled={agent.busy}
+                    onChange={event => setAssistMode(event.target.value === 'full' ? 'full' : 'coach')}>
+                    <option value="coach">Coach (hints)</option>
+                    <option value="full">Full assist</option>
+                  </select>
+                </label>
+                <EditorAgentChat agent={agent} title="Editor AI" />
+                {agent.canRevert && <button type="button" className="ai-action-chip" disabled={agent.busy}
+                  onClick={agent.revert}>Revert AI edit</button>}
+              </div>
             ) : activeTab === 'AI Coach' && hasAiCoach ? (
               <AiCoachPanel
                 problemId={problem.id}
@@ -1152,7 +1221,7 @@ function WorkspaceSession({
             height="100%"
             path={`${problem.id}/${language}`}
             language={CODE_LANGUAGE_META[language].monacoLanguage}
-            value={code}
+            value={agent.editing ? undefined : code}
             loading={<EditorLoadingSkeleton/>}
             onChange={(value) => {
               markActivity();
@@ -1162,6 +1231,7 @@ function WorkspaceSession({
             onMount={(editor, monaco) => {
               editorRef.current = editor;
               monacoRef.current = monaco;
+              agent.mount(editor, monaco);
               aiAutocomplete.onMount(editor, monaco);
             }}
             theme={editorThemeName}
@@ -1571,6 +1641,7 @@ function WorkspaceSession({
               ['Alt + B', 'Toggle problem description pane'],
               ['Alt + J', 'Toggle test cases & console drawer'],
               ...(!hideAiAutocomplete ? [['Alt + Shift + L', 'Open Live Coach'], ['Ctrl / Cmd + Shift + A', 'Open Codewise AI']] : []),
+              ...(aiAutocomplete.enabled ? [['Ctrl / Cmd + →', 'Accept the next word of an AI suggestion']] : []),
               ['Alt + [  /  Alt + ]', 'Previous / next problem'],
               ['?', 'Toggle this shortcuts reference'],
             ].map(([keys, desc]) => (

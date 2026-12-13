@@ -31,6 +31,7 @@ const debriefScope = z.union([
 export const liveRequestSchema = z.object({
   voice: liveVoiceName.optional(),
   deeperReasoning: z.boolean().optional(),
+  reasoningEffort: z.enum(['minimal', 'low', 'medium', 'high', 'xhigh']).optional(),
   problemId: liveProblemId,
   sharePage: z.boolean().optional(),
   editor: z.literal(true).optional(),
@@ -109,7 +110,14 @@ export async function authorizeLiveSession(user: PublicUser | undefined, request
   if (!liveAvailability(flags, spend).enabled || (request.debriefScope && flags.disabledModes.debrief)) {
     throw new AppError('Live Coach is temporarily unavailable.', 503, 'LIVE_UNAVAILABLE');
   }
-  if (request.deeperReasoning && !isGemini4Live()) {
+  if ((request.deeperReasoning || request.reasoningEffort) && (!facts.isAuthenticated || facts.userPlan === 'free')) {
+    throw new AppError(
+      'Reasoning depth selection is available on Pro and Premium plans.',
+      403,
+      'PLAN_UPGRADE_REQUIRED',
+    );
+  }
+  if ((request.deeperReasoning || request.reasoningEffort) && !isGemini4Live()) {
     throw new AppError('This server’s Live Coach model does not support deeper reasoning. Turn it off to use fast mode.', 503, 'LIVE_REASONING_UNAVAILABLE');
   }
   const creditLimit = getCreditLimitForFacts(facts);

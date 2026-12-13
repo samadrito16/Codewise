@@ -1,6 +1,7 @@
 import type { Monaco } from '@monaco-editor/react';
 import type { CancellationToken, editor, languages as monacoLanguages, Position } from 'monaco-editor';
 import type { InlineCompletionRequest, requestInlineCompletion } from '../services/aiService';
+import { recordEditorAiOutcome } from './editorAiOutcomes';
 
 export type AutocompleteStatus = 'idle' | 'loading' | 'ready' | 'no_suggestion' | 'disabled' | 'rate_limited' | 'unavailable';
 export type AutocompleteContext = Pick<InlineCompletionRequest, 'completionStyle'> &
@@ -34,6 +35,7 @@ const registries = new WeakMap<Monaco, {
 const outcomeCallbacks = new WeakMap<monacoLanguages.InlineCompletion, {
   report: NonNullable<AutocompleteContext['onOutcome']>;
   shown: boolean;
+  accepted: boolean;
 }>();
 export const AI_INLINE_SUGGEST_OPTIONS = {
   mode: 'prefix',
@@ -121,8 +123,10 @@ function makeEditorProvider(
   let retryAt = 0;
   let retryStatus: AutocompleteStatus = 'unavailable';
   let retryCode: string | undefined;
+  let cursorEpoch = 0;
 
   function abortPending() {
+    cursorEpoch++;
     if (autoContinueTimer) {
       clearTimeout(autoContinueTimer);
       autoContinueTimer = undefined;
@@ -201,13 +205,17 @@ function makeEditorProvider(
     const key = JSON.stringify([scope, offset, prefix]);
     const status = context.onStatus;
     const version = model.getVersionId();
+    const epoch = cursorEpoch;
     const modelLanguage = model.getLanguageId();
 
     const items = (completion: string): monacoLanguages.InlineCompletions => {
       if (completion.trim()) {
         lastShown = { text: completion, modelUri };
         const item = { insertText: completion, range: monaco.Range.fromPositions(position) };
-        if (context.onOutcome) outcomeCallbacks.set(item, { report: context.onOutcome, shown: false });
+        outcomeCallbacks.set(item, { shown: false, accepted: false, report: outcome => {
+          recordEditorAiOutcome(outcome, language);
+          context.onOutcome?.(outcome);
+        } });
         return {
           items: [item],
           enableForwardStability: true,
@@ -219,7 +227,7 @@ function makeEditorProvider(
 
     const stillCurrent = () => {
       const current = getContext();
-      return !token.isCancellationRequested && current.enabled
+      return epoch === cursorEpoch && !token.isCancellationRequested && current.enabled
         && current.language === context.language && current.fileName === context.fileName
         && current.completionStyle === context.completionStyle && editor.getModel() === model
         && model.getVersionId() === version && model.getLanguageId() === modelLanguage;
@@ -416,7 +424,14 @@ export function attachAiInlineAutocomplete(
         handleEndOfLifetime(_completions, item, reason) {
           const outcome = outcomeCallbacks.get(item);
           outcomeCallbacks.delete(item);
-          if (outcome?.shown && reason.kind === monaco.languages.InlineCompletionEndOfLifeReasonKind.Accepted) {
+          if (outcome?.shown && !outcome.accepted && reason.kind === monaco.languages.InlineCompletionEndOfLifeReasonKind.Accepted) {
+            outcome.report('suggestionAccepted');
+          }
+        },
+        handlePartialAccept(_completions, item, acceptedCharacters) {
+          const outcome = outcomeCallbacks.get(item);
+          if (outcome?.shown && !outcome.accepted && acceptedCharacters > 0) {
+            outcome.accepted = true;
             outcome.report('suggestionAccepted');
           }
         },
@@ -430,12 +445,26 @@ export function attachAiInlineAutocomplete(
     registered.add(language);
   }
 
+  let cursorModel = editor.getModel();
+  let cursorVersion = cursorModel?.getVersionId();
   const subscriptions = [
-    editor.onDidChangeModel(abortPending),
+    editor.onDidChangeModel(() => {
+      cursorModel = editor.getModel();
+      cursorVersion = cursorModel?.getVersionId();
+      abortPending();
+    }),
     editor.onDidChangeModelLanguage(abortPending),
     editor.onDidBlurEditorText(abortPending),
     editor.onDidDispose(dispose),
     editor.onDidChangeModelContent?.(handleModelContentChange),
+    editor.onDidChangeCursorPosition?.(event => {
+      const model = editor.getModel();
+      const version = model?.getVersionId();
+      const changedContent = model === cursorModel && version !== cursorVersion;
+      cursorModel = model;
+      cursorVersion = version;
+      if (!changedContent || event.reason === monaco.editor.CursorChangeReason?.Explicit) abortPending();
+    }),
   ].filter((sub): sub is { dispose(): void } => Boolean(sub));
   function dispose() {
     if (editors.get(editor)?.dispose !== dispose) return;

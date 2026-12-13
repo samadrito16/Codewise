@@ -65,28 +65,29 @@ export const config = {
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   ai: {
     enabled: process.env.AI_ENABLED !== 'false',
-    primaryProvider: (process.env.AI_PRIMARY_PROVIDER === 'anthropic' ? 'anthropic' : 'gemini') as 'gemini' | 'anthropic',
+    primaryProvider: (process.env.AI_PRIMARY_PROVIDER === 'groq' ? 'groq' : 'gemini') as 'gemini' | 'groq',
     fallbackProvider: (
-      process.env.AI_FALLBACK_PROVIDER === 'gemini' || process.env.AI_FALLBACK_PROVIDER === 'anthropic'
+      process.env.AI_FALLBACK_PROVIDER === 'gemini' || process.env.AI_FALLBACK_PROVIDER === 'groq'
         ? process.env.AI_FALLBACK_PROVIDER
         : 'none'
-    ) as 'gemini' | 'anthropic' | 'none',
+    ) as 'gemini' | 'groq' | 'none',
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     geminiPromptCacheEnabled: process.env.AI_GEMINI_PROMPT_CACHE_ENABLED === 'true',
-    anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
+    groqApiKey: process.env.GROQ_API_KEY || '',
     models: {
       gemini: {
         small: process.env.LLM_MODEL_FAST || process.env.AI_GEMINI_SMALL_MODEL || 'gemini-3.5-flash-lite',
-        mid: process.env.LLM_MODEL_FAST || process.env.AI_GEMINI_MID_MODEL || 'gemini-3.5-flash-lite',
+        mid: process.env.LLM_MODEL_FAST || process.env.AI_GEMINI_MID_MODEL || 'gemini-3.8-flash',
         frontier: process.env.LLM_MODEL_STRONG || process.env.AI_GEMINI_FRONTIER_MODEL || 'gemini-3.8-flash',
+        hydrogen: process.env.AI_GEMINI_HYDROGEN_MODEL || 'gemini-4-hydrogen',
         live: process.env.AI_GEMINI_LIVE_MODEL || GEMINI_4_LIVE_MODEL,
         tts: process.env.AI_GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
         embedding: process.env.AI_GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
       },
-      anthropic: {
-        small: process.env.AI_ANTHROPIC_SMALL_MODEL || 'claude-haiku-4-5',
-        mid: process.env.AI_ANTHROPIC_MID_MODEL || 'claude-sonnet-4-5',
-        frontier: process.env.AI_ANTHROPIC_FRONTIER_MODEL || 'claude-opus-4-5',
+      groq: {
+        small: process.env.AI_GROQ_SMALL_MODEL || 'openai/gpt-oss-20b',
+        mid: process.env.AI_GROQ_MID_MODEL || 'openai/gpt-oss-20b',
+        frontier: process.env.AI_GROQ_FRONTIER_MODEL || 'openai/gpt-oss-120b',
       },
     },
     live: {

@@ -214,7 +214,7 @@ export class LiveEditorEffects {
     return this.monaco.Range.fromPositions(this.model.getPositionAt(offset), this.model.getPositionAt(offset + length));
   }
 
-  rewrite(edits: EditorRewrite[], signal: AbortSignal, language = this.model.getLanguageId()) {
+  rewrite(edits: EditorRewrite[], signal: AbortSignal, language = this.model.getLanguageId(), animate = true) {
     const ordered = [...edits].sort((a, b) => b.startLine - a.startLine);
     let nextStart = this.model.getLineCount() + 1;
     for (const edit of ordered) {
@@ -244,6 +244,8 @@ export class LiveEditorEffects {
                 range.endLineNumber, range.endColumn);
             }
             this.change(range, '');
+          } else if (!animate) {
+            this.change(range, edit.newText.replace(/\r\n?|\n/g, this.model.getEOL()));
           } else {
             const offset = this.model.getOffsetAt(range.getStartPosition());
             const replacement = edit.newText.replace(/\r\n?|\n/g, this.model.getEOL());
@@ -309,8 +311,8 @@ export class LiveEditorEffects {
     }
   }
 
-  completeRun(clearDebug: boolean) {
-    this.reverts.clear();
+  completeRun(clearDebug: boolean, keepRevert = false) {
+    if (!keepRevert) this.reverts.clear();
     if (clearDebug) this.clear();
     this.onChange();
   }

@@ -65,6 +65,83 @@ export function requestTopicSuggestions(
 }
 
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
+export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+export type AiChatModelId =
+  | 'auto'
+  | 'gemini-4-hydrogen'
+  | 'gemini-3.8-flash'
+  | 'gemini-3.5-flash-lite'
+  | 'openai/gpt-oss-120b'
+  | 'openai/gpt-oss-20b';
+
+export interface AiChatModelOption {
+  id: AiChatModelId;
+  label: string;
+  providerLabel: string;
+  description: string;
+  supportedEfforts: readonly ReasoningEffort[];
+}
+
+export const AI_CHAT_MODEL_OPTIONS: readonly AiChatModelOption[] = [
+  {
+    id: 'auto',
+    label: 'Auto',
+    providerLabel: 'Smart routing',
+    description: 'Automatically selects the best model and reasoning depth using minimal tokens.',
+    supportedEfforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    providerLabel: 'Google',
+    description: 'Flagship Gemini reasoning model (supports up to XHigh).',
+    supportedEfforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+  },
+  {
+    id: 'gemini-3.8-flash',
+    label: 'Gemini 3.8 Flash',
+    providerLabel: 'Google',
+    description: 'Fast balanced Gemini model (up to High).',
+    supportedEfforts: ['minimal', 'low', 'medium', 'high'],
+  },
+  {
+    id: 'gemini-3.5-flash-lite',
+    label: 'Gemini 3.5 Flash Lite',
+    providerLabel: 'Google',
+    description: 'Lightweight high-speed Gemini model (up to High).',
+    supportedEfforts: ['minimal', 'low', 'medium', 'high'],
+  },
+  {
+    id: 'openai/gpt-oss-120b',
+    label: 'GPT-OSS 120B',
+    providerLabel: 'Groq',
+    description: 'OpenAI 120B open-weight model on Groq (Low to High).',
+    supportedEfforts: ['low', 'medium', 'high'],
+  },
+  {
+    id: 'openai/gpt-oss-20b',
+    label: 'GPT-OSS 20B',
+    providerLabel: 'Groq',
+    description: 'OpenAI 20B fast open-weight model on Groq (Low to High).',
+    supportedEfforts: ['low', 'medium', 'high'],
+  },
+] as const;
+
+export function getChatModelOption(modelId?: AiChatModelId): AiChatModelOption {
+  return AI_CHAT_MODEL_OPTIONS.find((item) => item.id === modelId) ?? AI_CHAT_MODEL_OPTIONS[0];
+}
+
+export function clampReasoningEffortForModel(
+  modelId: AiChatModelId | undefined,
+  effort: ReasoningEffort,
+): ReasoningEffort {
+  const supported = getChatModelOption(modelId).supportedEfforts;
+  if (supported.includes(effort)) return effort;
+  if (effort === 'xhigh') return supported.includes('high') ? 'high' : supported[supported.length - 1];
+  if (effort === 'minimal') return supported.includes('low') ? 'low' : supported[0];
+  return supported[supported.length - 1];
+}
+
 export type FeedbackRating = 'up' | 'down' | 'flag';
 export type StudioTask = 'clue' | 'hint' | 'drill' | 'benchmark' | 'patch';
 export interface StudioFile { path: string; content: string }
@@ -126,10 +203,12 @@ export interface CoachResult {
   maskedSecrets: string[];
   cacheStatus: string;
   usageId?: string;
+  model?: string;
 }
 
 export interface CoachRequest {
   prompt: string;
+  model?: AiChatModelId;
   problemId?: string;
   language?: string;
   contestId?: string;
@@ -143,6 +222,8 @@ export interface CoachRequest {
   files?: StudioFile[];
   requestedHintLevel?: HintLevel;
   confirmAssistedReveal?: boolean;
+  deeperReasoning?: boolean;
+  reasoningEffort?: ReasoningEffort;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
 }
 
@@ -254,6 +335,12 @@ export interface EditorAgentRequest {
   prompt: string;
   code: string;
   language: string;
+  singleAttempt?: boolean;
+  selection?: { startLine: number; endLine: number };
+  fileName?: string;
+  problem?: { title: string; statement: string; constraints?: string[] };
+  testResults?: { summary: string; failures: { name: string; input?: string; expected?: string; actual?: string; error?: string }[] };
+  assistMode?: 'coach' | 'full';
   consoleOutput?: string;
   consoleError?: string;
   pendingInputPrompt?: string;

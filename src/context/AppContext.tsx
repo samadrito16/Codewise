@@ -26,6 +26,7 @@ import { mergeProgressWithServer } from '../lib/progressMerge';
 import { readStorage, writeStorage } from '../lib/storage';
 import { DEFAULT_LIVE_COACH_VOICE } from '../types';
 import { fetchUserProgress, problemsService, recordVerifiedSolve, type ResourceStatus } from '../services';
+import { AI_CHAT_MODEL_OPTIONS, type AiChatModelId, type ReasoningEffort } from '../services/aiService';
 import {
   applyReviewOutcome,
   createSpacedRepetitionItem,
@@ -64,6 +65,12 @@ interface AppContextValue {
   setLiveCoachVoice: (voice: string) => void;
   liveCoachDeeperReasoning: boolean;
   setLiveCoachDeeperReasoning: (enabled: boolean) => void;
+  chatReasoningEnabled: boolean;
+  setChatReasoningEnabled: (enabled: boolean) => void;
+  chatModel: AiChatModelId;
+  setChatModel: (model: AiChatModelId) => void;
+  reasoningEffort: ReasoningEffort;
+  setReasoningEffort: (effort: ReasoningEffort) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   palette: PaletteId;
@@ -121,6 +128,9 @@ interface AppContextValue {
   snoozeSpacedReview: (problemId: string, days?: number) => void;
   dismissSpacedReview: (problemId: string) => void;
 }
+
+const VALID_REASONING_EFFORTS: ReadonlySet<ReasoningEffort> = new Set(['minimal', 'low', 'medium', 'high', 'xhigh']);
+const VALID_CHAT_MODELS: ReadonlySet<AiChatModelId> = new Set(AI_CHAT_MODEL_OPTIONS.map((m) => m.id));
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
@@ -188,6 +198,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => readStorage<unknown>('codewise-live-deeper-reasoning', false) === true,
   );
   useEffect(() => writeStorage('codewise-live-deeper-reasoning', liveCoachDeeperReasoning), [liveCoachDeeperReasoning]);
+  const [chatReasoningEnabled, setChatReasoningEnabled] = useState(
+    () => readStorage<unknown>('codewise-chat-reasoning', false) === true,
+  );
+  useEffect(() => writeStorage('codewise-chat-reasoning', chatReasoningEnabled), [chatReasoningEnabled]);
+  const [chatModel, setChatModelState] = useState<AiChatModelId>(() => {
+    const stored = readStorage<unknown>('codewise-chat-model', 'auto');
+    return typeof stored === 'string' && VALID_CHAT_MODELS.has(stored as AiChatModelId)
+      ? (stored as AiChatModelId)
+      : 'auto';
+  });
+  const setChatModel = useCallback((model: AiChatModelId) => {
+    setChatModelState(VALID_CHAT_MODELS.has(model) ? model : 'auto');
+  }, []);
+  useEffect(() => writeStorage('codewise-chat-model', chatModel), [chatModel]);
+  const [reasoningEffort, setReasoningEffortState] = useState<ReasoningEffort>(() => {
+    const stored = readStorage<unknown>('codewise-reasoning-effort', 'medium');
+    return typeof stored === 'string' && VALID_REASONING_EFFORTS.has(stored as ReasoningEffort)
+      ? (stored as ReasoningEffort)
+      : 'medium';
+  });
+  const setReasoningEffort = useCallback((effort: ReasoningEffort) => {
+    setReasoningEffortState(VALID_REASONING_EFFORTS.has(effort) ? effort : 'medium');
+  }, []);
+  useEffect(() => writeStorage('codewise-reasoning-effort', reasoningEffort), [reasoningEffort]);
   const [theme, setTheme] = useState<ThemeMode>(() => readStorage<unknown>('codewise-theme', 'dark') === 'light' ? 'light' : 'dark');
   const [blueLightFilter, setBlueLightFilter] = useState(() => readStorage<unknown>('codewise-blue-light-filter', false) === true);
   const [screenWarmth, setScreenWarmth] = useState(() => {
@@ -613,6 +647,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLiveCoachVoice,
     liveCoachDeeperReasoning,
     setLiveCoachDeeperReasoning,
+    chatReasoningEnabled,
+    setChatReasoningEnabled,
+    chatModel,
+    setChatModel,
+    reasoningEffort,
+    setReasoningEffort,
     setFontSize,
     profile,
     updateProfile,
@@ -647,7 +687,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recordSpacedReviewOutcome,
     snoozeSpacedReview,
     dismissSpacedReview,
-  }), [theme, palette, blueLightFilter, screenWarmth, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, setLiveCoachVoice, liveCoachDeeperReasoning, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, verifiedSolvedIds, unverifiedSolvedIds, progressSyncStatus, progressSyncError, syncProgress, learnerRoute, updateLearnerRoute, resetLearnerRoute, pendingNewAccountOnboarding, dismissNewAccountOnboarding, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
+  }), [theme, palette, blueLightFilter, screenWarmth, fontFamily, setFontFamily, fontSize, setFontSize, liveCoachVoice, setLiveCoachVoice, liveCoachDeeperReasoning, chatReasoningEnabled, chatModel, setChatModel, reasoningEffort, setReasoningEffort, profile, updateProfile, resetProfile, privacySettings, updatePrivacySettings, adaptiveMasteryPlan, updateAdaptiveMasteryPlan, problems, problemsStatus, problemsError, retryProblems, solvedIds, verifiedSolvedIds, unverifiedSolvedIds, progressSyncStatus, progressSyncError, syncProgress, learnerRoute, updateLearnerRoute, resetLearnerRoute, pendingNewAccountOnboarding, dismissNewAccountOnboarding, activityLog, recordPracticeSession, submissions, recordSubmission, dailyChallengeByDate, ensureDailyChallenge, dailyCompletions, spacedRepetitionStore, recordSpacedReviewOutcome, snoozeSpacedReview, dismissSpacedReview]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api';
+import type { ReasoningEffort } from '../services/aiService';
 import { LiveMediaClient } from '../lib/ai/liveMediaClient';
 import type { EditorAgentAction } from '../services/aiService';
 
@@ -67,13 +68,14 @@ const pageTitles: Record<string, string> = {
   projects: 'DSA Projects',
 };
 
-export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, onEnd }: {
+export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice, deeperReasoning, reasoningEffort, onEnd }: {
   route: string;
   routeLocked: boolean;
   accountLocked: boolean;
   userId?: string;
   voice: string;
   deeperReasoning: boolean;
+  reasoningEffort?: ReasoningEffort;
   onEnd: () => void;
 }) {
   const connection = useRef<Connection>();
@@ -205,7 +207,11 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
         ?? (pageContext?.route === route ? pageContext.data.problemId : undefined) : undefined;
       const { token } = await apiRequest<{ token: string }>('/ai/live/session', {
         method: 'POST', body: JSON.stringify({
-          voice, deeperReasoning, problemId, sharePage: launch.interviewResumeId ? false : sharePage,
+          voice,
+          deeperReasoning,
+          ...(deeperReasoning && reasoningEffort ? { reasoningEffort } : {}),
+          problemId,
+          sharePage: launch.interviewResumeId ? false : sharePage,
           debriefScope: launch.debriefScope,
           interview: launch.interviewResumeId ? { resumeId: launch.interviewResumeId } : undefined,
           editor: editorRoute && !launch.debriefScope && !problemId ? true : undefined,
@@ -370,7 +376,7 @@ export function useLiveCoach({ route, routeLocked, accountLocked, userId, voice,
 
   return {
     open, show, collapse: () => setOpen(false), reopen: () => setOpen(true), start, stop,
-    phase, message, billing, voice: currentVoice ?? voice, deeperReasoning, thinking, expiresAt, captions, muted, micLevel,
+    phase, message, billing, voice: currentVoice ?? voice, deeperReasoning, reasoningEffort, thinking, expiresAt, captions, muted, micLevel,
     screen, screenPending, toggleMute, toggleScreen, sharePage, setSharePage, setPage, setLiveEditorActionHandler,
     locked, debrief: Boolean(launch?.debriefScope),
     interview: Boolean(launch?.interviewResumeId),

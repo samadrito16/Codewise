@@ -1,15 +1,12 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import {
   Activity,
-  ArrowRight,
   Award,
   Building,
-  Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
   Clock,
-  Flame,
   Globe,
   EyeOff,
   Mail,
@@ -18,9 +15,7 @@ import {
   Palette,
   ShieldCheck,
   Share2,
-  Sliders,
   Sun,
-  Target,
   UserCheck,
   KeyRound,
   LogOut,
@@ -89,11 +84,6 @@ const settingsGroups = [
       { id: 'typography', label: 'Typography' },
       { id: 'live-coach-voice', label: 'Coach voice' },
     ] },
-    { label: 'Adaptive Plan', icon: Target, tabs: [
-      { id: 'adaptive', label: 'Integration' },
-      { id: 'schedule', label: 'Goals & timeline' },
-      { id: 'practice', label: 'Practice' },
-    ] },
   ] },
   { label: 'Personal', sections: [
     { label: 'Privacy', icon: ShieldCheck, tabs: [
@@ -144,8 +134,6 @@ export default function Settings() {
     setFontSize,
     privacySettings,
     updatePrivacySettings,
-    adaptiveMasteryPlan,
-    updateAdaptiveMasteryPlan,
   } = useApp();
 
   const isPrivate = privacySettings.profileVisibility === 'private';
@@ -190,12 +178,6 @@ export default function Settings() {
         Sign in to your account
       </Link>
     </div>
-  );
-
-  const enablePlan = (
-    <p className="text-sm text-muted">
-      <Link className="themed-link underline" to="#adaptive">Connect YearPlanner to Mastery</Link> to configure your adaptive plan.
-    </p>
   );
 
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -514,211 +496,6 @@ export default function Settings() {
     'live-coach-voice': () => (
       <>
         <LiveCoachVoicePicker />
-      </>
-    ),
-    adaptive: () => (
-      <>
-        <div className="space-y-4">
-          <p className="text-sm text-muted">Connect YearPlanner to the 25 Mastery blueprints and get a daily practice set based on your timeline.</p>
-          <div className={settingsCard}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3 min-w-0">
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
-                    color: 'var(--ca-accent-solid)',
-                    borderColor: 'color-mix(in srgb, var(--ca-accent-solid) 24%, transparent)',
-                  }}
-                >
-                  <Target size={20} />
-                </span>
-                <div>
-                  <h3 className="text-sm font-medium text-primary">
-                    Connect YearPlanner to Mastery Data
-                  </h3>
-                  <p className="text-xs text-muted mt-0.5 leading-relaxed">
-                    Automatically computes daily blueprint targets and displays &ldquo;Today&apos;s Set&rdquo; on your YearPlanner calendar.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={adaptiveMasteryPlan.enabled}
-                aria-label="Toggle adaptive mastery in YearPlanner"
-                onClick={() =>
-                  updateAdaptiveMasteryPlan({
-                    enabled: !adaptiveMasteryPlan.enabled,
-                  })
-                }
-                className="apple-switch shrink-0"
-              >
-                <span className="apple-switch-thumb" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </>
-    ),
-    schedule: () => (
-      <>
-        {adaptiveMasteryPlan.enabled ? (
-          <div className={settingsCard + ' space-y-6'}>
-            <div>
-              <label htmlFor="settings-adaptive-goal" className="block text-xs font-medium text-primary mb-2">
-                Target &amp; Objective
-              </label>
-              <div className="flex flex-wrap gap-2 mb-3">
-                {[
-                  'Campus Placements in 45 Days',
-                  'FAANG Interview in 30 Days',
-                  'Summer Internship in 60 Days',
-                  'Algorithm Mastery in 90 Days',
-                ].map((preset) => {
-                  const isSelected = adaptiveMasteryPlan.targetGoal === preset;
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => {
-                        const days = preset.includes('30') ? 30 : preset.includes('45') ? 45 : preset.includes('60') ? 60 : 90;
-                        const targetDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-                        updateAdaptiveMasteryPlan({
-                          targetGoal: preset,
-                          targetDays: days,
-                          targetDate,
-                          dailyPace: Math.max(1, Math.ceil(25 / days)),
-                        });
-                      }}
-                      className={`apple-press px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
-                        isSelected
-                          ? ''
-                          : 'text-muted hover:text-primary'
-                      }`}
-                      style={
-                        isSelected
-                          ? {
-                              borderColor: 'var(--ca-accent-solid)',
-                              backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
-                              color: 'var(--ca-accent-solid)',
-                            }
-                          : { borderColor: 'var(--ca-border)' }
-                      }
-                    >
-                      {preset}
-                    </button>
-                  );
-                })}
-              </div>
-              <input
-                id="settings-adaptive-goal"
-                type="text"
-                value={adaptiveMasteryPlan.targetGoal}
-                onChange={(e) => updateAdaptiveMasteryPlan({ targetGoal: e.target.value })}
-                placeholder="e.g. Placements in 45 days, here's today's set"
-                className="form-input text-xs py-2 w-full"
-              />
-            </div>
-
-            {/* Days remaining slider */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label htmlFor="settings-timeline" className="text-xs font-medium text-primary">Timeline Horizon</label>
-                <span
-                  className="text-xs font-mono font-medium px-2 py-0.5 rounded-md tabular-nums"
-                  style={{
-                    color: 'var(--ca-accent-solid)',
-                    backgroundColor: 'color-mix(in srgb, var(--ca-accent-solid) 12%, transparent)',
-                  }}
-                >
-                  {adaptiveMasteryPlan.targetDays} Days Target
-                </span>
-              </div>
-              <input
-                id="settings-timeline"
-                type="range"
-                min={14}
-                max={180}
-                step={1}
-                value={adaptiveMasteryPlan.targetDays}
-                onChange={(e) => {
-                  const days = Number(e.target.value);
-                  const targetDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-                  updateAdaptiveMasteryPlan({
-                    targetDays: days,
-                    targetDate,
-                    dailyPace: Math.max(1, Math.ceil(25 / days)),
-                  });
-                }}
-                className="w-full accent-[var(--ca-accent-solid)]"
-              />
-            </div>
-
-            {/* Dynamic Calculated Pacing Preview Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                <p className="text-xs font-medium text-muted">Daily target pace</p>
-                <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
-                  <Flame size={16} className="text-orange-500" />
-                  <span>{Math.max(1, Math.ceil(25 / adaptiveMasteryPlan.targetDays))} blueprints / day</span>
-                </p>
-                <p className="mt-0.5 text-xs text-muted">To complete 25 blueprints</p>
-              </div>
-
-              <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                <p className="text-xs font-medium text-muted">Target completion</p>
-                <p className="mt-1 text-base sm:text-lg font-semibold text-primary flex items-center gap-1.5 tabular-nums">
-                  <Calendar size={16} style={{ color: 'var(--ca-accent-solid)' }} />
-                  <span>{adaptiveMasteryPlan.targetDate}</span>
-                </p>
-                <p className="mt-0.5 text-xs text-muted tabular-nums">{adaptiveMasteryPlan.targetDays} days remaining</p>
-              </div>
-
-              <div className="p-4 rounded-xl border" style={{ borderColor: 'var(--ca-border)', background: 'var(--ca-surface-muted)' }}>
-                <p className="text-xs font-medium text-muted">Curriculum scope</p>
-                <p className="mt-1 text-base sm:text-lg font-semibold text-emerald-500 flex items-center gap-1.5">
-                  <CheckCircle2 size={16} />
-                  <span>Curated Blueprints</span>
-                </p>
-                <p className="mt-0.5 text-xs text-muted">5 Core Algorithmic Patterns</p>
-              </div>
-            </div>
-          </div>
-        ) : enablePlan}
-      </>
-    ),
-    practice: () => (
-      <>
-        {adaptiveMasteryPlan.enabled ? (
-          <div className="space-y-4">
-            <div className="pt-2">
-              <PrivacyToggle
-                label="Prioritize Unmastered & Harder Patterns First"
-                description="Dynamically pushes patterns with lower completion rates to the front of today's set."
-                checked={adaptiveMasteryPlan.prioritizeWeakPatterns}
-                onChange={(checked) => updateAdaptiveMasteryPlan({ prioritizeWeakPatterns: checked })}
-                icon={Sliders}
-              />
-            </div>
-
-            {/* Navigation CTA */}
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-muted">
-                Adaptive plan is active in YearPlanner.
-              </span>
-              <Link
-                to="/year"
-                className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
-                style={{ color: 'var(--ca-accent-solid)' }}
-              >
-                <span>View Today&apos;s Set in YearPlanner</span>
-                <ArrowRight size={13} />
-              </Link>
-            </div>
-          </div>
-        ) : enablePlan}
       </>
     ),
     privacy: () => (

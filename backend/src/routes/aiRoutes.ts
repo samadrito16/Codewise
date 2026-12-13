@@ -8,7 +8,7 @@ import { autocompleteRequestSchema, executeAutocompleteRequest } from '../servic
 import { executeTopicSuggestRequest, topicSuggestRequestSchema } from '../services/ai/topicSuggest.js';
 import { getCatalogUser } from './catalogRoutes.js';
 import { executeAiRequest, getCreditLimitForFacts } from '../services/ai/pipeline.js';
-import { defaultModelRouter } from '../services/ai/providers/router.js';
+import { AI_CHAT_MODELS, defaultModelRouter } from '../services/ai/providers/router.js';
 import { currentBillingPeriodStart, getAiRepository } from '../services/ai/repository.js';
 import { loadServerFacts } from '../services/ai/serverFacts.js';
 import { makeCanaryToken, maskSecretsAndPii, runOutputGate } from '../services/ai/gates.js';
@@ -148,6 +148,9 @@ const aiRequestSchema = z.object({
   logs: z.string().max(8192, 'Logs exceed 8KB limit').optional(),
   failureSignature: z.string().max(512).optional(),
   repoSlices: z.string().max(24576).optional(),
+  model: z.enum(AI_CHAT_MODELS).optional(),
+  deeperReasoning: z.boolean().optional(),
+  reasoningEffort: z.enum(['minimal', 'low', 'medium', 'high', 'xhigh']).optional(),
   history: z
     .array(
       z.object({
@@ -475,6 +478,9 @@ router.post(
         logs: body.logs,
         failureSignature: body.failureSignature,
         repoSlices: body.repoSlices,
+        model: body.model,
+        deeperReasoning: body.deeperReasoning,
+        reasoningEffort: body.reasoningEffort,
         history: body.history,
         signal: AbortSignal.any([abortController.signal, AbortSignal.timeout(65_000)]),
         onDelta: wantsStream
@@ -513,7 +519,7 @@ router.post(
         }
         return;
       }
-      if (err instanceof z.ZodError) {
+      if (err instanceof AppError || err instanceof z.ZodError) {
         next(err);
         return;
       }

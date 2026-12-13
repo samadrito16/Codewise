@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquare, Mic, MicOff, Minus, ShieldCheck, Square, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Check, ChevronDown, LoaderCircle, Lock, MessageSquare, Mic, MicOff, Minus, ShieldCheck, Square, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAi, type DrawerLaunch } from '../../context/AiContext';
+import { useApp } from '../../context/AppContext';
 import { useLearningPaths, useProblems } from '../../hooks/useDataServices';
 import { useSwipeSheet } from '../../hooks/useSwipeSheet';
 import { useVoiceDictation } from '../../hooks/useVoiceDictation';
@@ -11,10 +12,20 @@ import {
   isClearlyOffTopicQuery,
   type AiSuggestion,
 } from '../../lib/aiAutocompleteSuggestions';
-import { requestTopicSuggestions, streamCoach, type CoachResult } from '../../services/aiService';
+import {
+  AI_CHAT_MODEL_OPTIONS,
+  clampReasoningEffortForModel,
+  getChatModelOption,
+  requestTopicSuggestions,
+  streamCoach,
+  type AiChatModelId,
+  type CoachResult,
+  type ReasoningEffort,
+} from '../../services/aiService';
 import { AiMarkdown } from './AiMarkdown';
 import { AiWorkspaceSwitcher } from './AiWorkspaceSwitcher';
 import { LiveCoachContent } from './LiveCoachPanel';
+import { ReasoningEffortSlider } from './ReasoningEffortSlider';
 import {
   AiCloseButton,
   AiCreditsPill,
@@ -27,7 +38,7 @@ import {
 
 type Mode = DrawerLaunch['mode'];
 type WorkspaceTab = Mode | 'live';
-type Turn = { question: string; answer: string; sources?: CoachResult['sources']; redacted?: boolean; error?: boolean };
+type Turn = { question: string; answer: string; sources?: CoachResult['sources']; redacted?: boolean; error?: boolean; model?: string };
 const localSource = /^\/(?:dashboard|problems|learning-paths|daily-challenges|progress|year|mastery|editor|review|interview|contests|leaderboard|settings|privacy|terms)$/;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -78,6 +89,20 @@ export function GlobalAiDrawer() {
 function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () => void; liveOpen: boolean }) {
   const visible = !liveOpen;
   const { status, statusError, canUseMode, refreshStatus, liveCoach, workspaceContext, openDrawer } = useAi();
+  const app = useApp();
+  const [localChatReasoningEnabled, setLocalChatReasoningEnabled] = useState(false);
+  const [localChatModel, setLocalChatModel] = useState<AiChatModelId>('auto');
+  const [localReasoningEffort, setLocalReasoningEffort] = useState<ReasoningEffort>('medium');
+  const chatReasoningEnabled = app.chatReasoningEnabled ?? localChatReasoningEnabled;
+  const setChatReasoningEnabled = app.setChatReasoningEnabled ?? setLocalChatReasoningEnabled;
+  const chatModel = app.chatModel ?? localChatModel;
+  const setChatModel = app.setChatModel ?? setLocalChatModel;
+  const reasoningEffort = app.reasoningEffort ?? localReasoningEffort;
+  const setReasoningEffort = app.setReasoningEffort ?? setLocalReasoningEffort;
+  const selectedModelOption = getChatModelOption(chatModel);
+  const effectiveEffortForModel = clampReasoningEffortForModel(chatModel, reasoningEffort);
+  const isFreePlan = !status?.plan || status.plan === 'free';
+  const effectiveChatReasoning = !isFreePlan && chatReasoningEnabled;
   const { data: problems } = useProblems();
   const { data: learningPaths } = useLearningPaths();
   const [mode, setMode] = useState<Mode>(launch?.mode ?? 'concept');
@@ -89,9 +114,11 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
   const [aiSuggestions, setAiSuggestions] = useState<AiSuggestion[]>([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [serverOffTopic, setServerOffTopic] = useState(false);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [liveNow, setLiveNow] = useState(Date.now);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const modelMenuRef = useRef<HTMLDivElement>(null);
   const lastTurn = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController>();
   const lastLaunch = useRef(launch);
@@ -222,6 +249,23 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
+    if (!modelMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (modelMenuRef.current && !modelMenuRef.current.contains(event.target as Node)) {
+        setModelMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setModelMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [modelMenuOpen]);
+  useEffect(() => {
     if (!visible && (voice.listening || voice.processing)) voice.stop();
   }, [visible, voice.listening, voice.processing, voice.stop]);
 
@@ -270,8 +314,17 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
     try {
       const reply = await streamCoach(
         mode,
-        { prompt: trimmed, logs: mode === 'concept' ? activeContextSummary : undefined,
-          history: turns.slice(-4).map(turn => ({ role: 'user' as const, content: turn.question })) },
+        {
+          prompt: trimmed,
+          model: chatModel,
+          logs: mode === 'concept' ? activeContextSummary : undefined,
+          ...(effectiveChatReasoning
+            ? chatModel === 'auto'
+              ? { deeperReasoning: true }
+              : { reasoningEffort: effectiveEffortForModel }
+            : {}),
+          history: turns.slice(-4).map(turn => ({ role: 'user' as const, content: turn.question })),
+        },
         controller.signal,
         delta => {
           if (!controller.signal.aborted) {
@@ -287,6 +340,7 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
             answer: reply.text,
             sources: reply.sources,
             redacted: reply.maskedSecrets.length > 0,
+            model: reply.model,
           },
         ]);
       }
@@ -552,7 +606,14 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium tracking-tight text-muted">Codewise AI</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium tracking-tight text-muted">Codewise AI</span>
+                      {turn.model && (
+                        <span className="rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface)] px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                          {turn.model}
+                        </span>
+                      )}
+                    </div>
                     {isStreaming && turn.answer && <AiStreamingBadge />}
                   </div>
 
@@ -613,6 +674,123 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
             </p>
           )}
 
+          {!(question.trim().length > 0 || Boolean(pending)) && (
+            <div className="space-y-2.5 rounded-2xl border border-[var(--ca-border)] bg-[var(--ca-surface)]/90 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span id="global-ai-model-label" className="text-xs font-medium text-primary">
+                  Model
+                </span>
+                <div ref={modelMenuRef} className="relative">
+                  <button
+                    type="button"
+                    aria-label="AI model"
+                    aria-haspopup="listbox"
+                    aria-expanded={modelMenuOpen}
+                    disabled={!allowed || Boolean(pending)}
+                    onClick={() => setModelMenuOpen((open) => !open)}
+                    className="apple-press inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-2.5 text-xs font-medium text-primary transition-colors hover:border-[var(--ca-border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-accent-solid)] disabled:opacity-50"
+                  >
+                    <span className="truncate">{selectedModelOption.label}</span>
+                    <ChevronDown
+                      size={13}
+                      strokeWidth={1.75}
+                      className={`text-muted transition-transform duration-150 ${modelMenuOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {modelMenuOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="AI model options"
+                      className="apple-glass-popover absolute bottom-full right-0 z-30 mb-1.5 w-56 rounded-xl p-1 shadow-lg"
+                    >
+                      {AI_CHAT_MODEL_OPTIONS.map((option) => {
+                        const isSelected = option.id === chatModel;
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setChatModel(option.id);
+                              const clamped = clampReasoningEffortForModel(option.id, reasoningEffort);
+                              if (clamped !== reasoningEffort) setReasoningEffort(clamped);
+                              setModelMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                              isSelected
+                                ? 'bg-[var(--ca-surface-muted)] font-semibold text-primary'
+                                : 'font-medium text-secondary hover:bg-[var(--ca-surface-muted)]/70 hover:text-primary'
+                            }`}
+                          >
+                            <span className="truncate">{option.label}</span>
+                            {isSelected && (
+                              <Check
+                                size={13}
+                                strokeWidth={2}
+                                style={{ color: 'var(--ca-accent-link, var(--ca-accent-solid))' }}
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--ca-border)] pt-2.5">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <p id="global-ai-reasoning-label" className="text-xs font-medium text-primary">
+                      Deeper reasoning
+                    </p>
+                    {isFreePlan && chatModel === 'auto' && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[var(--ca-border)] bg-[var(--ca-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                        <Lock size={9} strokeWidth={2} aria-hidden="true" />
+                        <span>Pro &amp; Premium</span>
+                      </span>
+                    )}
+                  </div>
+                  <p id="global-ai-reasoning-description" className="text-[11px] text-muted">
+                    {chatModel === 'auto' && isFreePlan
+                      ? 'Upgrade to Pro or Premium to enable deeper reasoning.'
+                      : selectedModelOption.description}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-labelledby="global-ai-reasoning-label"
+                  aria-describedby="global-ai-reasoning-description"
+                  aria-checked={effectiveChatReasoning}
+                  disabled={!allowed || isFreePlan || Boolean(pending)}
+                  onClick={() => setChatReasoningEnabled(!chatReasoningEnabled)}
+                  className="apple-switch shrink-0 disabled:opacity-50"
+                >
+                  <span className="apple-switch-thumb" />
+                </button>
+              </div>
+
+              {chatModel !== 'auto' && (effectiveChatReasoning || isFreePlan) && (
+                <div className="border-t border-[var(--ca-border)] pt-2.5">
+                  <ReasoningEffortSlider
+                    value={effectiveEffortForModel}
+                    supportedLevels={selectedModelOption.supportedEfforts}
+                    onChange={setReasoningEffort}
+                    disabled={!allowed || Boolean(pending)}
+                    locked={isFreePlan}
+                    compact
+                    ariaLabel="Reasoning effort"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="ai-composer-box ai-composer-box--beam relative rounded-2xl border bg-[var(--ca-surface)] p-3 shadow-xs">
             <label htmlFor="global-ai-question" className="sr-only">Your question</label>
             <textarea
@@ -632,17 +810,15 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   void sendPrompt(question);
                 }
               }}
-              placeholder={
-                voice.listening
-                  ? 'Listening… speak your question'
-                  : 'How does binary search work?'
-              }
+              placeholder="How does binary search work?"
               className="ai-composer-textarea w-full resize-none bg-transparent pr-2 text-sm text-primary placeholder:text-muted focus:outline-none"
             />
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs text-muted">
                 {voice.listening && <AiWaveformMeter active label="Voice dictation active" />}
-                <span>{voice.processing ? 'Transcribing…' : voice.listening ? 'Listening… click mic to stop' : 'Enter to send · Shift+Enter for new line'}</span>
+                {(voice.processing || voice.listening) && (
+                  <span>{voice.processing ? 'Transcribing…' : 'Listening… click mic to stop'}</span>
+                )}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -665,7 +841,6 @@ function Drawer({ launch, close, liveOpen }: { launch?: DrawerLaunch; close: () 
                   }`}
                 >
                   {voice.listening ? <MicOff size={14} strokeWidth={1.75} /> : <Mic size={14} strokeWidth={1.75} />}
-                  {voice.listening && <span>Listening</span>}
                 </button>
 
                 {pending ? (

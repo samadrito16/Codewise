@@ -5,6 +5,9 @@ import type { EditorAgentControls } from '../../hooks/useEditorAgent';
 import { useVoiceDictation } from '../../hooks/useVoiceDictation';
 import { AiCloseButton, AiMaskedNotice, AiThinkingIndicator } from './AiUiPrimitives';
 import { AiMarkdown } from './AiMarkdown';
+import { DiffEditor } from '@monaco-editor/react';
+import { useApp } from '../../context/AppContext';
+import { getEditorThemeName, registerCodewiseEditorThemes } from '../../lib/monacoTheme';
 
 export function EditorAgentChat({ agent, title, onClose }: {
   agent: EditorAgentControls;
@@ -12,6 +15,7 @@ export function EditorAgentChat({ agent, title, onClose }: {
   onClose?: () => void;
 }) {
   const { status, statusError, refreshStatus } = useAi();
+  const { palette, theme } = useApp();
   const [draft, setDraft] = useState('');
   const composer = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -20,6 +24,11 @@ export function EditorAgentChat({ agent, title, onClose }: {
   const voice = useVoiceDictation({ onTranscript: setDraft });
 
   useEffect(() => { void refreshStatus(); }, [refreshStatus]);
+  useEffect(() => {
+    if (!agent.quickDraft) return;
+    setDraft(agent.quickDraft.prompt);
+    composer.current?.focus();
+  }, [agent.quickDraft]);
   useEffect(() => {
     if (followTail.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [agent.turns, agent.busy]);
@@ -42,7 +51,8 @@ export function EditorAgentChat({ agent, title, onClose }: {
   }
 
   return (
-    <section aria-label={title} className="flex h-full min-h-0 select-text flex-col">
+    <section aria-label={title} className="flex h-full min-h-0 select-text flex-col"
+      onKeyDown={event => { agent.handleReviewKey(event.nativeEvent); }}>
       <header className="apple-sheet-chrome flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ca-border)] px-4 py-3">
         <h2 className="min-w-0 truncate text-sm font-medium text-primary">{title}</h2>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -72,6 +82,7 @@ export function EditorAgentChat({ agent, title, onClose }: {
         ) : (
           <div key={turn.id} className="mr-3 space-y-2 rounded-xl border border-[var(--ca-border)] px-3 py-2">
             {turn.live && <p className="text-xs font-medium text-muted">Live Coach</p>}
+            {turn.attemptBadge && <span className="ai-action-chip">{turn.attemptBadge}</span>}
             {turn.text && <AiMarkdown text={turn.text} />}
             {!turn.text && !turn.badge && !turn.notice && agent.busy && index === agent.turns.length - 1
               && <AiThinkingIndicator state="working" label="Working on your request…" />}
@@ -84,6 +95,28 @@ export function EditorAgentChat({ agent, title, onClose }: {
             </div>}
           </div>
         ))}
+        {agent.pendingEdit && (
+          <section aria-label="Review AI edit" className="space-y-2">
+            <h3 className="text-sm font-medium">{agent.pendingEdit.badge}</h3>
+            {agent.pendingEdit.edits.map(edit => (
+              <div key={edit.startLine} className="space-y-1">
+                <p className="text-xs">Lines {edit.startLine}–{edit.endLine} · {edit.explanation}</p>
+                <DiffEditor height={Math.min(300, 70 + 20 * Math.max(edit.oldText.split('\n').length, edit.newText.split('\n').length))}
+                  original={edit.oldText} modified={edit.newText} language={agent.language}
+                  theme={getEditorThemeName(palette, theme)} beforeMount={registerCodewiseEditorThemes}
+                  options={{ readOnly: true, originalEditable: false, renderSideBySide: false, wordWrap: 'on',
+                    minimap: { enabled: false }, scrollBeyondLastLine: false }} />
+                {edit.lineNotes?.map((note, index) => <p key={index} className="text-xs text-muted">
+                  Replacement line {note.lineNumber} · {note.comment}
+                </p>)}
+              </div>
+            ))}
+            <button type="button" className="ai-action-chip" onClick={() => agent.decideReview(true)}>
+              {agent.pendingEdit.autoRun ? 'Accept and run' : 'Accept'} (Ctrl/⌘+Enter)
+            </button>{' '}
+            <button type="button" className="ai-action-chip" onClick={() => agent.decideReview(false)}>Reject (Esc)</button>
+          </section>
+        )}
       </div>
 
       <form className="shrink-0 space-y-2 border-t border-[var(--ca-border)] p-3" onSubmit={event => {
@@ -91,10 +124,15 @@ export function EditorAgentChat({ agent, title, onClose }: {
         if (!voice.listening && !voice.processing) submit(draft);
       }}>
         {voice.error && <p role="status" className="text-xs text-rose-500">{voice.error}</p>}
+        {agent.canFix && <button type="button" className="ai-action-chip" onClick={() => void agent.fixFailingRun()}>Fix failing run</button>}
+        <label className="flex items-center gap-2 text-xs text-muted">
+          <input type="checkbox" checked={agent.alwaysReview} onChange={event => agent.setAlwaysReview(event.target.checked)} />
+          Always review AI edits (including focused edits)
+        </label>
         <div className="ai-composer-box ai-composer-box--beam relative rounded-2xl border bg-[var(--ca-surface)] p-3 shadow-xs">
           <textarea ref={composer} rows={2} value={draft} maxLength={4096} aria-label="Ask the editor assistant"
             readOnly={voice.listening || voice.processing}
-            placeholder={voice.listening ? 'Listening…' : voice.processing ? 'Transcribing…' : 'Ask about your code…'}
+            placeholder="Ask about your code…"
             className="ai-composer-textarea w-full resize-none bg-transparent pr-2 text-sm text-primary placeholder:text-muted focus:outline-none"
             onChange={event => {
               if (voice.error) voice.clearError();

@@ -20,10 +20,21 @@ export class LiveMediaClient {
   private screenTimer?: number;
   private screenVideo?: HTMLVideoElement;
   private readonly sources = new Set<AudioBufferSourceNode>();
+  private readonly speechGain: GainNode;
   private nextPlayback = 0;
   private disposed = false;
 
-  constructor(private readonly onPlaybackChange?: (playing: boolean) => void, private readonly audio = new AudioContext()) {}
+  constructor(private readonly onPlaybackChange?: (playing: boolean) => void, private readonly audio = new AudioContext()) {
+    this.speechGain = this.audio.createGain();
+    this.speechGain.gain.value = 1.7;
+    const compressor = this.audio.createDynamicsCompressor();
+    compressor.threshold.value = -24;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.18;
+    this.speechGain.connect(compressor).connect(this.audio.destination);
+  }
 
   get isPlaying() {
     return this.sources.size > 0;
@@ -71,7 +82,7 @@ export class LiveMediaClient {
     }
     const source = this.audio.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.audio.destination);
+    source.connect(this.speechGain);
     source.onended = () => {
       source.disconnect();
       if (this.sources.delete(source) && this.sources.size === 0) this.onPlaybackChange?.(false);

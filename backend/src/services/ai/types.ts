@@ -1,6 +1,6 @@
 import type { UserPlan } from '../../types/index.js';
 
-export type AiProviderName = 'gemini' | 'anthropic';
+export type AiProviderName = 'gemini' | 'groq';
 export type ModelTier = 'small' | 'mid' | 'frontier';
 export type HintLevel = 0 | 1 | 2 | 3 | 4;
 export type AiLocale = 'en' | 'bn' | 'hi';

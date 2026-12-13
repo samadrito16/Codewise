@@ -41,10 +41,11 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
   const model = makeModel();
   let activeModel = model;
   let provider: any;
+  let cursorChanged: ((event: { reason: number }) => void) | undefined;
   const status: string[] = [];
   const monaco: any = {
     Range: { fromPositions: (start: unknown, end: unknown) => ({ start, end }) },
-    editor: { EditorOption: { readOnly: 1 } },
+    editor: { EditorOption: { readOnly: 1 }, CursorChangeReason: { Explicit: 3 } },
     languages: {
       InlineCompletionTriggerKind: { Automatic: 0, Explicit: 1 },
       InlineCompletionEndOfLifeReasonKind: { Accepted: 0, Rejected: 1, Ignored: 2 },
@@ -63,6 +64,7 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
     onDidBlurEditorText: () => disposable,
     onDidDispose: () => disposable,
     onDidChangeModelContent: () => disposable,
+    onDidChangeCursorPosition: (listener: typeof cursorChanged) => { cursorChanged = listener; return disposable; },
   };
   let explicitStyle: 'smart' | undefined;
   const onOutcome = vi.fn();
@@ -100,6 +102,7 @@ function makeAiProvider(requestCompletion: (payload: any, signal: AbortSignal) =
     provide,
     detach,
     onOutcome,
+    moveCursor: (reason = 3) => cursorChanged?.({ reason }),
     show: (result: any) => provider.handleItemDidShow(result, result.items[0]),
     end: (result: any, kind: number) => provider.handleEndOfLifetime(result, result.items[0], { kind }),
     markNextExplicitAsSmart: () => { explicitStyle = 'smart'; },
@@ -219,6 +222,38 @@ describe('AI autocomplete provider', () => {
     resolveRequest({ completion: 'stale', cached: false });
     await Promise.resolve();
     expect(setup.status).not.toContain('ready');
+    setup.detach();
+  });
+
+  it('cancels a pending debounce and aborts an in-flight request on cursor-only movement', async () => {
+    vi.useFakeTimers();
+    const request = vi.fn((_payload: unknown, signal: AbortSignal) =>
+      new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })));
+    const setup = makeAiProvider(request);
+    const debounced = setup.provide();
+    setup.moveCursor();
+    expect((await debounced).items).toEqual([]);
+    expect(request).not.toHaveBeenCalled();
+    const active = setup.provide(1);
+    setup.moveCursor();
+    expect(request.mock.calls[0][1].aborted).toBe(true);
+    expect((await active).items).toEqual([]);
+    expect(setup.status.slice(-1)[0]).toBe('idle');
+    setup.detach();
+  });
+
+  it('reuses the in-flight request when typing advances the cursor', async () => {
+    let resolveRequest!: (value: { completion: string }) => void;
+    const request = vi.fn(() => new Promise<{ completion: string }>(resolve => { resolveRequest = resolve; }));
+    const setup = makeAiProvider(request);
+    const original = setup.provide(1);
+    setup.model.setValue('const value = 4');
+    setup.moveCursor(0);
+    const advanced = setup.provide(1);
+    resolveRequest({ completion: '42' });
+    expect((await original).items).toEqual([]);
+    expect((await advanced).items[0].insertText).toBe('2');
+    expect(request).toHaveBeenCalledOnce();
     setup.detach();
   });
 

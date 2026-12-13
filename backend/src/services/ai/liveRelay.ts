@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
-import { ActivityHandling, EndSensitivity, GoogleGenAI, InteractionStatus, MediaModality, Modality, ThinkingLevel, VoiceActivityType, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
+import { ActivityHandling, Behavior, EndSensitivity, GoogleGenAI, InteractionStatus, MediaModality, Modality, ThinkingLevel, VoiceActivityType, type LiveServerMessage, type Session, type UsageMetadata } from '@google/genai';
 import WebSocket, { WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { CONSTITUTION_LIVE_PROMPT } from '../../ai/constitution.js';
@@ -17,7 +17,7 @@ import { buildSanitizedProblemBrief } from './pipeline.js';
 import { buildResumeInterviewInstructions } from './interviewResume.js';
 import { isActiveCodingRoundProblem } from './liveAccess.js';
 import { findCatalogProblem } from '../../data/questionCatalog.js';
-import { calculateCostMicroUsd } from './providers/types.js';
+import { calculateCostMicroUsd, type ReasoningEffort } from './providers/types.js';
 import { loadServerFacts } from './serverFacts.js';
 import type { ServerFacts } from './types.js';
 import { authorizeEditorAction, editorToolDeclarations, parseEditorTool, standaloneEditorPolicy, validateEditorAction } from './editorAgent.js';
@@ -32,6 +32,12 @@ const MAX_BUFFER_BYTES = 1024 * 1024;
 const CODING_CONTEXT_MIN_INTERVAL_MS = 500;
 const MEDIA_BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const DEEPER_REASONING_LEVEL = ThinkingLevel.MEDIUM;
+const REASONING_TO_THINKING_LEVEL: Record<Exclude<ReasoningEffort, 'xhigh'>, ThinkingLevel> = {
+  minimal: ThinkingLevel.MINIMAL,
+  low: ThinkingLevel.LOW,
+  medium: ThinkingLevel.MEDIUM,
+  high: ThinkingLevel.HIGH,
+};
 const editorRevision = z.string().regex(/^[a-z0-9-]{1,80}$/);
 const GEMINI_4_LIVE_TEXT_OUTPUT_RATE = 4.5;
 const GEMINI_4_LIVE_INPUT_RATES: Partial<Record<MediaModality, number>> = {
@@ -208,12 +214,20 @@ async function openLiveRelay(ws: WebSocket, {
   let longAnswerTimer: NodeJS.Timeout | undefined;
   let backchannelTimer: NodeJS.Timeout | undefined;
   let panelTtsAbort: AbortController | undefined;
-  let panelFallbackTimer: NodeJS.Timeout | undefined;
   let panelSpeechGeneration = 0;
   const model = config.ai.models.gemini.live;
-  const deeperReasoning = request.deeperReasoning === true;
+  const reasoningRequested = Boolean(request.deeperReasoning || request.reasoningEffort);
+  const requestedEffort: Exclude<ReasoningEffort, 'xhigh'> | undefined =
+    request.reasoningEffort === 'xhigh' ? 'high' : request.reasoningEffort;
+  const thinkingLevel = requestedEffort
+    ? REASONING_TO_THINKING_LEVEL[requestedEffort]
+    : request.deeperReasoning ? DEEPER_REASONING_LEVEL : undefined;
+  const backgroundReasoning = reasoningRequested && thinkingLevel !== ThinkingLevel.MINIMAL;
   const codingInterview = request.codingInterview;
   const editorTools = request.editor === true && !request.problemId && !request.debriefScope && !request.interview;
+  const liveEditorToolDeclarations = backgroundReasoning
+    ? editorToolDeclarations.map(declaration => ({ ...declaration, behavior: Behavior.NON_BLOCKING }))
+    : editorToolDeclarations;
   const sessionId = randomUUID();
   const pendingEditorTools = new Map<string, { providerId: string; name: string; timer: NodeJS.Timeout }>();
   const setupTimer = setTimeout(() => providerDisconnected('setup timeout'), 20_000);
@@ -236,7 +250,6 @@ async function openLiveRelay(ws: WebSocket, {
     clearTimeout(setupTimer);
     clearTimeout(longAnswerTimer);
     clearTimeout(backchannelTimer);
-    clearTimeout(panelFallbackTimer);
     panelTtsAbort?.abort();
     panelSpeechGeneration++;
     clearInterval(healthTimer);
@@ -296,14 +309,14 @@ async function openLiveRelay(ws: WebSocket, {
     let suppressResponse = false;
     let codingOutputApproved = false;
     let pendingCodingAudio: string[] = [];
-    const panelVoiceInterview = mockInterviewFormat === 'panel' && (mockInterviewSpeakers?.length ?? 0) > 1;
-    let panelFallbackAudio: string[] = [];
-    let panelFallbackBytes = 0;
+    const multiVoiceInterview =
+      (mockInterviewFormat === 'panel' || mockInterviewFormat === 'group_discussion')
+      && (mockInterviewSpeakers?.length ?? 0) > 1;
     let panelSentenceCount = 0;
     let panelSpeechTail = Promise.resolve();
     let panelSpeechFailed = false;
     let panelAudioStarted = false;
-    let panelNativeFallback = false;
+    let panelCaptionSpeaker: string | undefined;
 
     onUsageEnd = () => {
       if (startedAt === undefined) return;
@@ -377,14 +390,17 @@ async function openLiveRelay(ws: WebSocket, {
     let backchannelPromptQueued = false;
     let replyInterrupted = false;
     let awaitingInterviewReply = false;
+    let interviewEndedByAi = false;
+    const END_INTERVIEW_RE = /\s*\[END_INTERVIEW\]\s*/gi;
 
     const isVoiceInterview = Boolean(request.mockInterview || codingInterview);
     const turnDetector = request.mockInterview ? new InterviewTurnDetector() : undefined;
     let playbackUntil = 0;
-    const sendAudio = (data: string) => {
-      const durationMs = Buffer.byteLength(data, 'base64') / 48;
+    const sendAudio = (data: string, caption?: string) => {
+      // 24kHz 16-bit mono PCM is 48 bytes/ms; base64 is 4/3x larger (64 chars/ms).
+      const durationMs = Buffer.byteLength(data, 'base64') / 64;
       playbackUntil = Math.max(playbackUntil, performance.now()) + durationMs;
-      send({ type: 'audio', data });
+      send({ type: 'audio', data, ...(caption && { caption }) });
     };
     const queueLongAnswerBackchannel = () => {
       if (!isVoiceInterview || backchannelSentForAnswer || !provider || !sessionMeter.canForwardMedia()) return;
@@ -432,23 +448,23 @@ async function openLiveRelay(ws: WebSocket, {
       pendingCodingAudio = [];
       send({ type: 'turn_complete', ...(practiceSignalsEnabled
         ? { timestamp: Date.now() } : {}) });
+      if (interviewEndedByAi) {
+        interviewEndedByAi = false;
+        send({ type: 'interview_ended' });
+      }
     }
 
     function cancelPanelSpeech() {
-      if (!panelVoiceInterview) return false;
-      const hadPendingSpeech = Boolean(panelTtsAbort || panelFallbackAudio.length || caption.trim());
+      if (!multiVoiceInterview) return false;
+      const hadPendingSpeech = Boolean(panelTtsAbort || playbackUntil > performance.now());
       panelSpeechGeneration++;
-      clearTimeout(panelFallbackTimer);
-      panelFallbackTimer = undefined;
       panelTtsAbort?.abort();
       panelTtsAbort = undefined;
       panelSpeechTail = Promise.resolve();
       panelSentenceCount = 0;
       panelSpeechFailed = false;
       panelAudioStarted = false;
-      panelNativeFallback = false;
-      panelFallbackAudio = [];
-      panelFallbackBytes = 0;
+      panelCaptionSpeaker = undefined;
       if (hadPendingSpeech) {
         caption = '';
         suppressResponse = false;
@@ -458,7 +474,6 @@ async function openLiveRelay(ws: WebSocket, {
     }
 
     function queuePanelSentences(finished: boolean) {
-      if (panelNativeFallback) return;
       const segments = panelSentences(maskSecretsAndPii(caption).maskedText, mockInterviewSpeakers ?? [], finished);
       const next = segments.slice(panelSentenceCount);
       if (!next.length) return;
@@ -470,17 +485,28 @@ async function openLiveRelay(ws: WebSocket, {
       for (const segment of next) {
         // Begin the first sentence as soon as it is available. Keep speaker order in playback.
         panelSpeechTail = panelSpeechTail.then(async () => {
-          if (!current() || panelSpeechFailed) return;
+          if (!current()) return;
+          let segmentCaptionEmitted = false;
+          const prepareSegmentCaption = () => {
+            const prefix = panelCaptionSpeaker === segment.speaker.name
+              ? ' '
+              : `${segment.speaker.name} speaking. `;
+            panelCaptionSpeaker = segment.speaker.name;
+            segmentCaptionEmitted = true;
+            return `${prefix}${segment.text}`;
+          };
+          const emitSegmentCaption = () => {
+            send({ type: 'caption', role: 'assistant', text: prepareSegmentCaption() });
+          };
           try {
             const clip = await synthesizePanelSpeech(segment, mockInterviewSpeakers ?? [], controller.signal, async data => {
               for (let offset = 0; offset < data.length && current(); offset += 32_000) {
                 const backlogMs = playbackUntil - performance.now() - 500;
                 if (backlogMs > 0) await new Promise(resolve => setTimeout(resolve, backlogMs));
                 if (!current()) return;
-                clearTimeout(panelFallbackTimer);
-                panelFallbackTimer = undefined;
                 panelAudioStarted = true;
-                sendAudio(data.slice(offset, offset + 32_000));
+                const caption = segmentCaptionEmitted ? undefined : prepareSegmentCaption();
+                sendAudio(data.slice(offset, offset + 32_000), caption);
               }
             });
             panelTtsInputTokens += clip.inputTokens;
@@ -489,57 +515,34 @@ async function openLiveRelay(ws: WebSocket, {
               config.ai.models.gemini.tts, clip.inputTokens, 0, clip.outputTokens,
             );
           } catch {
-            if (current()) panelSpeechFailed = true;
+            if (current()) {
+              panelSpeechFailed = true;
+              // Keep the transcript complete if synthesis fails before this segment starts.
+              if (!segmentCaptionEmitted) emitSegmentCaption();
+            }
           }
         });
       }
     }
 
-    function useNativePanelAudio() {
-      panelFallbackTimer = undefined;
-      if (ended || speechInProgress || panelAudioStarted || panelNativeFallback || !sessionMeter.canForwardMedia()) return;
-      panelNativeFallback = true;
-      panelTtsAbort?.abort();
-      for (const data of panelFallbackAudio) sendAudio(data);
-      panelFallbackAudio = [];
-      panelFallbackBytes = 0;
-    }
-
     function finishPanelTurn() {
-      if (panelNativeFallback) {
-        cancelPanelSpeech();
-        replyInterrupted = false;
-        completeAssistantTurn();
-        return;
-      }
       queuePanelSentences(true);
       const generation = panelSpeechGeneration;
-      const fallback = panelFallbackAudio;
       void panelSpeechTail.then(async () => {
         if (ended || generation !== panelSpeechGeneration || !sessionMeter.canForwardMedia()) return;
-        if (panelNativeFallback) return;
         if (!panelAudioStarted) {
-          for (const data of fallback) {
-            if (ended || generation !== panelSpeechGeneration) return;
-            sendAudio(data);
-            await new Promise(resolve => setTimeout(resolve, 20));
-          }
-          if (!fallback.length) send({ type: 'error', message: 'Panel audio is unavailable. Follow the speaker-labelled captions.' });
+          send({ type: 'error', message: 'Panel audio is unavailable. Follow the speaker-labelled captions.' });
         } else if (panelSpeechFailed) {
           send({ type: 'error', message: 'Part of the reply could not be played. The rest is in the captions.' });
         }
       }).finally(() => {
         if (ended || generation !== panelSpeechGeneration) return;
-        clearTimeout(panelFallbackTimer);
-        panelFallbackTimer = undefined;
         panelTtsAbort = undefined;
         panelSpeechTail = Promise.resolve();
         panelSentenceCount = 0;
         panelSpeechFailed = false;
         panelAudioStarted = false;
-        panelNativeFallback = false;
-        panelFallbackAudio = [];
-        panelFallbackBytes = 0;
+        panelCaptionSpeaker = undefined;
         send({ type: 'interaction_status', status: 'IDLE' });
         completeAssistantTurn();
       });
@@ -657,10 +660,10 @@ async function openLiveRelay(ws: WebSocket, {
         backchannelTimer = undefined;
         candidateAnswerSpeechMs += answerDurationMs;
         if (exceedsLongAnswerThreshold(answerDurationMs)) queueLongAnswerRedirect();
-        else if (candidateAnswerSpeechMs >= BACKCHANNEL_THRESHOLD_MS) queueLongAnswerBackchannel();
         speechInProgress = false;
         candidateSpeechStartedAt = undefined;
         speechEnded = true;
+        replyInterrupted = false;
         if (localBoundary) awaitingInterviewReply = true;
         send({ type: 'speech_end', id: speechId,
           ...(localBoundary && { endSilenceMs: localBoundary.endSilenceMs ?? 0 }),
@@ -725,7 +728,11 @@ async function openLiveRelay(ws: WebSocket, {
       if (!content.interrupted && !suppressResponse && !(turnDetector && speechInProgress) && !contextUpdating && sessionMeter.canForwardMedia()) {
         const output = content.outputTranscription;
         if (output?.text) {
-          caption = (caption + output.text).slice(-4096);
+          const hasEndToken = END_INTERVIEW_RE.test(output.text);
+          END_INTERVIEW_RE.lastIndex = 0;
+          if (hasEndToken) interviewEndedByAi = true;
+          const cleanOutputText = output.text.replace(END_INTERVIEW_RE, hasEndToken ? ' ' : '');
+          caption = (caption + cleanOutputText).slice(-4096);
           if (!guardOutput(caption).ok) {
             suppressResponse = true;
             codingOutputApproved = false;
@@ -746,23 +753,19 @@ async function openLiveRelay(ws: WebSocket, {
               for (const data of pendingCodingAudio) send({ type: 'audio', data });
               pendingCodingAudio = [];
             }
-            send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(output.text).maskedText, finished: output.finished });
-            if (panelVoiceInterview) queuePanelSentences(Boolean(output.finished));
+            if (multiVoiceInterview) {
+              // Panel captions are emitted one speech segment at a time when its audio is ready.
+              queuePanelSentences(Boolean(output.finished));
+            } else if (cleanOutputText || output.finished) {
+              send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(cleanOutputText).maskedText, finished: output.finished });
+            }
           }
         }
         if (!suppressResponse) {
           for (const part of content.modelTurn?.parts ?? []) {
             if (!part.thought && part.inlineData?.data && /^audio\/pcm\b/.test(part.inlineData.mimeType ?? '')) {
-              if (panelVoiceInterview && !panelNativeFallback) {
-                const bytes = Buffer.byteLength(part.inlineData.data, 'base64');
-                if (panelFallbackBytes + bytes <= MAX_BUFFER_BYTES) {
-                  panelFallbackAudio.push(part.inlineData.data);
-                  panelFallbackBytes += bytes;
-                  if (!panelAudioStarted && !panelFallbackTimer) {
-                    // A slow second synthesis pass must not leave the candidate in silence.
-                    panelFallbackTimer = setTimeout(useNativePanelAudio, 350);
-                  }
-                }
+              if (multiVoiceInterview) {
+                // Multi-speaker interviews play only per-speaker TTS; never forward raw single-voice model audio.
               } else if (codingInterview && !codingOutputApproved) {
                 if (pendingCodingAudio.length < 40) pendingCodingAudio.push(part.inlineData.data);
               } else {
@@ -773,26 +776,26 @@ async function openLiveRelay(ws: WebSocket, {
         }
       }
       const status = content.interactionStatus;
-      if (deeperReasoning && (status === InteractionStatus.IN_PROGRESS || status === InteractionStatus.IDLE)) {
+      if (backgroundReasoning && (status === InteractionStatus.IN_PROGRESS || status === InteractionStatus.IDLE)) {
         send({ type: 'interaction_status', status });
       }
-      const interactionComplete = deeperReasoning ? status === InteractionStatus.IDLE : content.turnComplete;
+      const interactionComplete = backgroundReasoning ? status === InteractionStatus.IDLE : content.turnComplete;
       if (interactionComplete) {
         if (awaitingInterviewReply && !content.interrupted && !replyInterrupted) {
           awaitingInterviewReply = false;
           if (!speechText.trim() && !caption.trim() && playbackUntil <= performance.now()
-            && !panelFallbackAudio.length && !suppressResponse && sessionMeter.canForwardMedia()) {
+            && !suppressResponse && sessionMeter.canForwardMedia()) {
             provider?.sendRealtimeInput({
               text: 'The last audio was unintelligible. In the current interview language, only say: Sorry, I didn’t catch that. Could you say it again? Then wait on the same question.',
             });
           }
         }
-        if (panelVoiceInterview && !suppressResponse && (panelNativeFallback || caption.trim() || panelFallbackAudio.length)) {
+        if (multiVoiceInterview && !suppressResponse && caption.trim()) {
           finishPanelTurn();
         } else {
           completeAssistantTurn();
         }
-      } else if (deeperReasoning && content.turnComplete) {
+      } else if (backgroundReasoning && content.turnComplete) {
         send({ type: 'utterance_complete' });
       }
     }
@@ -1014,7 +1017,7 @@ async function openLiveRelay(ws: WebSocket, {
       model,
       config: {
         responseModalities: [Modality.AUDIO],
-        ...(deeperReasoning && { thinkingConfig: { thinkingLevel: DEEPER_REASONING_LEVEL, includeThoughts: false } }),
+        ...(reasoningRequested && thinkingLevel && { thinkingConfig: { thinkingLevel, includeThoughts: false } }),
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         inputAudioTranscription: {}, outputAudioTranscription: {},
         realtimeInputConfig: isVoiceInterview ? {
@@ -1026,7 +1029,7 @@ async function openLiveRelay(ws: WebSocket, {
           },
         } : { automaticActivityDetection: { silenceDurationMs: 1000 } },
         contextWindowCompression: { slidingWindow: {} },
-        ...(editorTools ? { tools: [{ functionDeclarations: editorToolDeclarations }] } : {}),
+        ...(editorTools ? { tools: [{ functionDeclarations: liveEditorToolDeclarations }] } : {}),
         systemInstruction: [
           codingInterviewPrompt ? codingInterviewPrompt : editorTools ? CONSTITUTION_LIVE_PROMPT.replace(
             'Keep guidance at L1 unless the system explicitly authorizes a verified completed-attempt debrief.',
@@ -1065,7 +1068,7 @@ Call write_editor_file for replace_file, rewrite_editor_code for rewrite, debug_
   function providerDisconnected(detail: string) {
     if (ended) return;
     logEvent('warn', 'provider_failure', { provider: 'gemini', operation: 'live', phase: ready ? 'session' : 'setup', reason: detail });
-    if (!ready && deeperReasoning) {
+    if (!ready && reasoningRequested) {
       finish(1011, 'LIVE_REASONING_UNAVAILABLE', 'Gemini could not start this deeper reasoning session. Try again or turn off Deeper reasoning to use fast mode.');
     } else if (!ready && voice !== config.ai.live.defaultVoice) {
       finish(1011, 'LIVE_UNAVAILABLE', 'Gemini could not start Live Coach with this voice. Try again or select the default voice in Settings.');

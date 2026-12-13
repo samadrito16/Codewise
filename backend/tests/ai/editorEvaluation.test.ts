@@ -10,7 +10,7 @@ const { cleanAutocompleteOutput } = await import('../../src/services/ai/autocomp
 
 test('every standalone editor language has an insertable reference completion', () => {
   assert.deepEqual(new Set(editorCompletions.map(item => item.language)),
-    new Set(editorAgentRequestSchema.shape.language.options));
+    new Set(editorAgentRequestSchema.innerType().shape.language.options));
   for (const item of editorCompletions) {
     assert.equal(cleanAutocompleteOutput(item.reference, item.prefix, item.suffix, 'single_line'), item.reference, item.id);
   }

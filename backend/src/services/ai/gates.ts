@@ -70,7 +70,7 @@ const SECRET_PATTERNS: Array<{ label: string; regex: RegExp; replacement: string
 ];
 
 const configuredCredentials = [...new Set([
-  config.geminiApiKey, config.ai.anthropicApiKey, config.clerkSecretKey, config.onlineCompilerApiKey,
+  config.geminiApiKey, config.ai.groqApiKey, config.clerkSecretKey, config.onlineCompilerApiKey,
   config.judge0ApiKey, config.resendApiKey, config.smtp.pass, config.adminSeedPassword, config.sessionSecret,
 ].filter(value => typeof value === 'string' && value.length >= 8))];
 

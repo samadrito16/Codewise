@@ -71,11 +71,15 @@ test('mock closing invitation varies between sessions and preserves panel and gr
   });
   assert.match(panel, /ask the panel|questions can we answer for you as a panel|ask us before we finish/);
   assert.match(panel, /Rotate the lead interviewer in roster order/);
+  assert.match(panel, /introduce the cast once/i);
+  assert.doesNotMatch(panel, /At the start of every speaker contribution, say the exact English cue/);
   const group = buildLiveMockInterviewSystemPrompt({
     role: 'Product Engineer', level: 'mid', interviewType: 'mixed', format: 'group_discussion',
   });
   assert.match(group, /ask us or add to the discussion|ask the group|know before we close the discussion/);
   assert.match(group, /both participants offer distinct/);
+  assert.match(group, /introduce the cast once/i);
+  assert.doesNotMatch(group, /At the start of every speaker contribution, say the exact English cue/);
 });
 
 test('live interviewer protects explicit thinking requests and natural interruptions', () => {

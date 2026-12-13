@@ -154,7 +154,7 @@ async function main() {
       'services/ai/liveProvider.ts',
       'services/ai/providers/router.ts',
       'services/ai/providers/geminiProvider.ts',
-      'services/ai/providers/anthropicProvider.ts',
+      'services/ai/providers/groqProvider.ts',
       'config.ts',
     ].map(async path => {
       const source = await readFile(new URL('../../src/' + path, import.meta.url));

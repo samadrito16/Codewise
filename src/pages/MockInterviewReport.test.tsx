@@ -128,7 +128,7 @@ describe('MockInterviewReport', () => {
     });
 
     expect((container.firstElementChild as HTMLElement).className).toContain('w-full');
-    expect(screen.getByText('8.7').className).toContain('text-4xl');
+    expect((await screen.findByText('8.7')).className).toContain('text-4xl');
     expect(screen.getAllByText('/10').length).toBeGreaterThan(0);
     expect(screen.getByRole('img', { name: 'Overall interview score 8.7 out of 10' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Rubric score chart out of 10' })).toBeTruthy();

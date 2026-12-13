@@ -87,9 +87,12 @@ export interface PlannedQuestion {
 }
 
 export type InterviewFormat = 'one_on_one' | 'panel' | 'stress' | 'group_discussion' | 'hr';
+export type CampusStage = 'fundamentals' | 'project' | 'hr';
+export type PracticeSkill = 'correctness' | 'depth' | 'specificity' | 'clarity' | 'structure';
 export interface InterviewSpeaker { name: string; role: string }
 
 export interface StoredInterviewSession {
+  campusStage?: CampusStage;
   id: string;
   userId: string;
   resumeId: string | null;
@@ -121,7 +124,7 @@ export interface StoredInterviewSession {
   linkedinUrl?: string | null;
   linkedinText?: string | null;
   messageCount?: number;
-  reportSummary?: { overallScore: number | null; hireSignal: string | null } | null;
+  reportSummary?: { overallScore: number | null; hireSignal: string | null; skills?: Partial<Record<PracticeSkill, number | null>> } | null;
 }
 
 export interface StoredInterviewMessage {
@@ -143,6 +146,7 @@ export interface TranscriptEvidence {
 }
 
 export interface AnswerEvaluation {
+  interviewerNote?: string;
   scores: { relevance: number | null; structure: number | null; specificity: number | null; clarity: number | null };
   strengths: string[];
   gaps: string[];
@@ -177,6 +181,7 @@ export interface StoredInterviewReport {
     overall_score: number | null;
     hire_signal: 'strong_hire' | 'hire' | 'lean_hire' | 'lean_no_hire' | 'no_hire' | null;
     evidence_status?: 'ready' | 'insufficient_evidence';
+    coaching_verified?: true;
     summary: string;
     top_strengths: string[];
     top_improvements: string[];
@@ -318,6 +323,7 @@ export const mockInterviewApi = {
     }),
 
   prepareLiveInterview: (payload: {
+    campusStage?: CampusStage;
     resumeId?: string;
     role: string;
     level: InterviewLevel;
