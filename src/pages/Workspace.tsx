@@ -282,6 +282,7 @@ function WorkspaceSession({
     toggleProblemInCollection,
   } = useProblemStudyData();
   const [activeTab, setActiveTab] = useState('Description');
+  const [assistMode, setAssistMode] = useState<'coach' | 'full'>('coach');
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('testcases');
   const [consoleCollapsed, setConsoleCollapsed] = useState(true);
   const [runnerState, setRunnerState] = useState<RunnerState>('idle');
@@ -546,13 +547,14 @@ function WorkspaceSession({
     statement: limitEditorContextText(problem.description, 2800),
     constraints: [limitEditorContextText(problem.constraints.join('\n'), 950)],
   } : undefined, [hasAiCoach, hideAiAutocomplete, problem]);
-  const revision = useMemo(() => JSON.stringify([problem.id, language, code, selectedCase?.id, selectedCase?.input,
-    runnerState, executionResult, executionError]), [problem.id, language, code, selectedCase, runnerState, executionResult, executionError]);
+  const revision = useMemo(() => JSON.stringify([problem.id, language, code, assistMode, selectedCase?.id, selectedCase?.input,
+    runnerState, executionResult, executionError]), [problem.id, language, code, assistMode, selectedCase, runnerState, executionResult, executionError]);
   const agent = useEditorAgent({
     openPanel: () => { setActiveTab('Editor AI'); setDescriptionCollapsed(false); },
     code, language, revision, running: runnerState === 'running', locked: !hasAiCoach || hideAiAutocomplete,
     liveActions: false, consoleError: currentFailure,
     problem: agentProblem,
+    assistMode,
     testResults: currentFailure ? { summary: limitEditorContextText(currentFailure, 4000), failures: [] } : undefined,
     failedRun: currentFailure ? { code, error: currentFailure } : undefined,
     execute: async ({ stdin, appendToPending }) => {
@@ -1054,6 +1056,14 @@ function WorkspaceSession({
               )
             ) : activeTab === 'Editor AI' && hasAiCoach && !hideAiAutocomplete ? (
               <div className="h-full min-h-[26rem]">
+                <label className="flex items-center gap-2 p-2 text-xs text-muted">
+                  Help mode
+                  <select value={assistMode} disabled={agent.busy}
+                    onChange={event => setAssistMode(event.target.value === 'full' ? 'full' : 'coach')}>
+                    <option value="coach">Coach (hints)</option>
+                    <option value="full">Full assist</option>
+                  </select>
+                </label>
                 <EditorAgentChat agent={agent} title="Editor AI" />
                 {agent.canRevert && <button type="button" className="ai-action-chip" disabled={agent.busy}
                   onClick={agent.revert}>Revert AI edit</button>}

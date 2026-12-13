@@ -193,6 +193,20 @@ const editingVerb = /^(?:write|generate|implement|create|build|make|add|insert|r
 const directCommand = (prompt: string) => prompt.trim()
   .replace(/^(?:(?:please|now)\s+|(?:can|could|would) you\s+|I (?:want|would like) you to\s+|I'd like you to\s+)*/i, '');
 
+function requestsSolution(prompt: string) {
+  const command = directCommand(prompt);
+  if (/\b(?:do not|don't|never|without|no)\b[^.!?\n]*\b(?:solution|full code|answer|solve it)\b/i.test(command)) return false;
+  return /^solve it\b/i.test(command)
+    || /^(?:show|give|provide|write|generate|reveal|tell|share|implement|what (?:is|are))\s+(?:me\s+)?(?:(?:the|a)\s+)?(?:(?:full|complete|final)\s+)?(?:solution|full code|answer)\b/i.test(command);
+}
+
+function fitsCoachRewrite(action: Extract<EditorAgentAction, { type: 'rewrite' }>, lineCount: number) {
+  const linesChanged = action.edits.reduce((count, edit) => count + Math.max(edit.endLine - edit.startLine + 1,
+    edit.newText ? edit.newText.split(/\r\n?|\n/).length : 0), 0);
+  const coveredLines = action.edits.reduce((count, edit) => count + edit.endLine - edit.startLine + 1, 0);
+  return linesChanged <= 5 && coveredLines < lineCount;
+}
+
 export function allowsEditorExecution(prompt: string, waiting: boolean): boolean {
   if (/\b(?:do not|don't|never|without)\s+(?:run|execute|start|submit|send)\b/i.test(prompt)) return false;
   const command = directCommand(prompt);
@@ -237,6 +251,7 @@ export async function executeEditorAgent(
     return maskedText;
   }
   const prompt = mask(input.prompt);
+  const coach = input.assistMode === 'coach' && !requestsSolution(prompt);
   const fileName = input.fileName === undefined ? undefined : mask(input.fileName);
   const problem = input.problem && { title: mask(input.problem.title), statement: mask(input.problem.statement),
     constraints: input.problem.constraints?.map(item => mask(item)) };
@@ -285,12 +300,15 @@ export async function executeEditorAgent(
     for (const attempt of input.singleAttempt ? [0] : [0, 1]) {
       assertUnlocked();
       if (attempt && await repo.getTodaySpendMicroUsd() >= flags.dailySpendCapMicroUsd) break;
-      const repair = attempt
+      const repair = attempt && !coach
         ? '\nThe previous reply supplied no applicable edit. If the latest request clearly asks for a safe code change, return a complete replace_file action or correctly indexed focused rewrites. If a clarification is essential, ask for it.'
+        : '';
+      const coaching = coach
+        ? '\nCoach mode: teach with a hint or a debug annotation. Prefer an explanation. Omit complete solutions and full-file replacements. A focused rewrite may affect at most five lines in total.'
         : '';
       const generation = await defaultModelRouter.generateWithFailover({
         tier: 'mid',
-        systemStaticPrefix: `${CONSTITUTION_CORE_PROMPT}\n\nSERVER FACTS for this request: verified standalone editor, integrity_lock = false, allowed_hint_level = 4.\n\n${standaloneEditorPolicy}${repair}`,
+        systemStaticPrefix: `${CONSTITUTION_CORE_PROMPT}\n\nSERVER FACTS for this request: verified standalone editor, integrity_lock = false, allowed_hint_level = 4.\n\n${standaloneEditorPolicy}${repair}${coaching}`,
         dynamicMessages: [{ role: 'user', content: command }],
         jsonSchema: replySchema, maxOutputTokens: 12_288, signal,
       });
@@ -310,6 +328,14 @@ export async function executeEditorAgent(
       const authorized = proposedAction && authorizeEditorAction(proposedAction, prompt, Boolean(input.pendingInputPrompt));
       action = authorized && (lineNumbersMatch || authorized.type === 'execute')
         ? validateEditorAction(authorized, input, facts) : undefined;
+      if (coach && (proposedAction?.type === 'replace_file' || (action?.type === 'rewrite'
+        && !fitsCoachRewrite(action, input.code.split(/\r\n?|\n/).length)))) {
+        action = undefined;
+        proposedAction = undefined;
+        summary = 'This change needs a broader rewrite. Trace one failing example and compare the first intermediate value that differs from what you expect. You can ask for the full solution when you are ready to review it.';
+        break;
+      }
+      if (coach && (action?.type === 'debug' || !proposedAction)) break;
       if (wantsEdit && action?.type !== 'rewrite') action = undefined;
       const rejectedRewrite = proposedAction?.type === 'rewrite' || proposedAction?.type === 'replace_file';
       if (action || (!wantsEdit && !rejectedRewrite)) break;
@@ -317,7 +343,7 @@ export async function executeEditorAgent(
     if (!summary) throw new AppError('The editor assistant returned an invalid response. Try again.', 503, 'AI_UNAVAILABLE');
     if (!action && (proposedAction?.type === 'rewrite' || proposedAction?.type === 'replace_file')) {
       summary = 'I could not apply a valid edit to the current code.';
-    } else if (!action && (wantsEdit || proposedAction)) {
+    } else if (!action && (wantsEdit || proposedAction) && !coach) {
       summary += '\n\nNo changes were applied to the editor.';
     }
     if (action) {
