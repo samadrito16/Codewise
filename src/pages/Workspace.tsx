@@ -301,7 +301,8 @@ function WorkspaceSession({
   });
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
-  const [visibleFailure, setVisibleFailure] = useState<{ code: string; language: string; summary: string }>();
+  const [visibleRun, setVisibleRun] = useState<{ code: string; language: string; summary: string; failed: boolean }>();
+  const visibleFailure = visibleRun?.failed ? visibleRun : undefined;
   const [previousCodeBeforeAiFix, setPreviousCodeBeforeAiFix] = useState<{ problemId: string; language: string; code: string } | null>(null);
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
@@ -462,7 +463,7 @@ function WorkspaceSession({
     setConsoleCollapsed(false);
     setRunnerState('running');
     setExecutionError(null);
-    setVisibleFailure(undefined);
+    setVisibleRun(undefined);
     setActiveResultCaseIndex(0);
 
     if (action === 'run') {
@@ -477,8 +478,10 @@ function WorkspaceSession({
           customInput,
         });
         setExecutionResult(res);
-        if (!isContestMode && !customInput && res.verdict !== 'Accepted') {
-          setVisibleFailure({ code: source, language, summary: describeVisibleFailure(res) });
+        if (!isContestMode && !customInput) {
+          const failed = res.verdict !== 'Accepted';
+          const summary = failed ? describeVisibleFailure(res) : `${res.totalPassed}/${res.totalTests} visible cases passed.`;
+          setVisibleRun({ code: source, language, summary, failed });
         }
         setRunnerState('completed');
         announce(`Run completed: ${res.verdict}. ${res.totalPassed} of ${res.totalTests} tests passed.`);
@@ -545,6 +548,7 @@ function WorkspaceSession({
   }, [announce, code, contestId, estimatedPracticeSeconds, isContestMode, language, problem.id, recordSubmission, selectedCase, problem, dailyParam, todayKey]);
 
   const currentFailure = visibleFailure?.code === code && visibleFailure.language === language ? visibleFailure.summary : undefined;
+  const currentVisibleRun = visibleRun?.code === code && visibleRun.language === language ? visibleRun.summary : undefined;
   const agentProblem = useMemo(() => hasAiCoach && !hideAiAutocomplete ? {
     title: limitEditorContextText(problem.title, 256),
     statement: limitEditorContextText(problem.description, 2800),
@@ -556,9 +560,10 @@ function WorkspaceSession({
     openPanel: () => { setActiveTab('Editor AI'); setDescriptionCollapsed(false); },
     code, language, revision, running: runnerState === 'running', locked: !hasAiCoach || hideAiAutocomplete,
     liveActions: false, consoleError: currentFailure,
+    fileName: `solution.${CODE_LANGUAGE_META[language].extension}`,
     problem: agentProblem,
     assistMode,
-    testResults: currentFailure ? { summary: limitEditorContextText(currentFailure, 4000), failures: [] } : undefined,
+    testResults: currentVisibleRun ? { summary: limitEditorContextText(currentVisibleRun, 4000), failures: [] } : undefined,
     failedRun: currentFailure ? { code, error: currentFailure } : undefined,
     execute: async ({ stdin, appendToPending }) => {
       if (!hasAiCoach || hideAiAutocomplete || appendToPending) return { ok: false, message: 'This run is unavailable.' };
