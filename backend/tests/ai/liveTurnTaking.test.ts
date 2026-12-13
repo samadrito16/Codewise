@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { exceedsLongAnswerThreshold, InterviewTurnDetector, LONG_ANSWER_THRESHOLD_MS } from '../../src/services/ai/liveTurnTaking.js';
-import { panelSentences } from '../../src/services/ai/mockInterview/panelAudio.js';
+import { getSpeakerVoiceProfile, panelSentences } from '../../src/services/ai/mockInterview/panelAudio.js';
 import { getInterviewSpeakers } from '../../src/services/ai/mockInterview/formats.js';
 
 test('long-answer redirects trigger only after 90 seconds of continuous speech', () => {
@@ -86,4 +86,11 @@ test('panel speech releases the first complete sentence before the rest of the t
     { speaker: speakers[0], text: 'Can you explain the trade-off?' },
     { speaker: speakers[1], text: 'One example is enough.' },
   ]);
+});
+
+test('speaker roster maps Maya, Jordan, and Sam to three distinct TTS voices', () => {
+  const speakers = getInterviewSpeakers('group_discussion');
+  const voices = speakers.map((speaker) => getSpeakerVoiceProfile(speaker.name, speakers).voice);
+  assert.equal(speakers.length, 3);
+  assert.equal(new Set(voices).size, 3);
 });

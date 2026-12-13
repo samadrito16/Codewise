@@ -93,7 +93,7 @@ export default function MockInterviewHub() {
   const { role, level, interviewType, format, companySimulation, voice } = { ...suggestions, ...overrides };
   const changeSetting = <K extends keyof InterviewSetupSettings>(key: K, value: InterviewSetupSettings[K]) =>
     setOverrides(previous => ({ ...previous, [key]: value }));
-  const live = useLiveInterview(format === 'panel' ? undefined : voice);
+  const live = useLiveInterview(format === 'panel' || format === 'group_discussion' ? undefined : voice);
   const camera = useInterviewCamera(live.phase === 'ready');
   const [personaId, setPersonaId] = useState<InterviewerPersonaId>('standard');
   const [practiceSignalsEnabled, setPracticeSignalsEnabled] = useState(false);
@@ -508,7 +508,7 @@ export default function MockInterviewHub() {
                 <label className="text-xs font-medium text-secondary">Job description (optional)
                   <textarea value={jobDescription} maxLength={8000} onChange={event => setJobDescription(event.target.value)} rows={2} className={SETUP_FIELD} />
                 </label>
-                {format !== 'panel' && <label className="text-xs font-medium text-secondary">Interviewer voice
+                {format !== 'panel' && format !== 'group_discussion' && <label className="text-xs font-medium text-secondary">Interviewer voice
                   <select value={voice} onChange={event => changeSetting('voice', event.target.value)} className={SETUP_FIELD}>
                     <option value="Charon">Charon</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option>
                   </select>

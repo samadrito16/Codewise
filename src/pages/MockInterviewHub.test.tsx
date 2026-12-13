@@ -71,8 +71,10 @@ it('lets the server choose panel size', async () => {
   expect(screen.getByRole('radio', { name: /Standard/ })).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Panel interview/ }));
   expect(screen.queryByText('Interviewer style')).toBeNull();
+  expect(screen.queryByLabelText('Interviewer voice')).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: /Group discussion/ }));
   expect(screen.queryByText('Interviewer style')).toBeNull();
+  expect(screen.queryByLabelText('Interviewer voice')).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: /Panel interview/ }));
   expect(screen.queryByLabelText('Panel size')).toBeNull();
   const start = screen.getByRole<HTMLButtonElement>('button', { name: /Start Live Mock Interview/ });

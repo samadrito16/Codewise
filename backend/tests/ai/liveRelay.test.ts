@@ -17,7 +17,7 @@ const { config } = await import('../../src/config.js');
 const { attachUser } = await import('../../src/middleware/auth.js');
 const { errorHandler } = await import('../../src/middleware/errorHandler.js');
 const { attachLiveAiWebSocketServer } = await import('../../src/services/ai/liveRelay.js');
-const { authorizeLiveSession, liveRequestSchema } = await import('../../src/services/ai/liveAccess.js');
+const { authorizeLiveSession, createLiveTicket, liveRequestSchema } = await import('../../src/services/ai/liveAccess.js');
 const { defaultModelRouter } = await import('../../src/services/ai/providers/router.js');
 const { storePreparedInterviewPrompt } = await import('../../src/services/ai/interviewResume.js');
 const { getPool } = await import('../../src/data/questionCatalog.js');
@@ -32,6 +32,12 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   const blockExternalFetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
+    if (url.hostname === 'generativelanguage.googleapis.com' && url.pathname === '/v1beta/interactions') {
+      return new Response('event: step.complete\ndata: {"event_type":"step.complete"}\n\n', {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      });
+    }
     if (url.hostname !== 'generativelanguage.googleapis.com' || url.pathname !== '/v1beta/voices') {
       return blockExternalFetch(input, init);
     }
@@ -505,13 +511,57 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   const panelSocket = open(panelTicket.data.token);
   await receive(panelSocket, 'ready');
   const panelConnection = connections.at(-1)!;
-  const bufferedNativeAudio = receive(panelSocket, 'audio');
+  const panelAudioEvents: unknown[] = [];
+  panelSocket.on('message', (raw) => {
+    const parsed = JSON.parse(raw.toString()) as { type?: string };
+    if (parsed.type === 'audio') panelAudioEvents.push(parsed);
+  });
+  const panelTurnEnded = receive(panelSocket, 'turn_complete');
   panelConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
-    serverContent: { modelTurn: { parts: [{ inlineData: { data: 'AAAA', mimeType: 'audio/pcm;rate=24000' } }] } },
+    serverContent: {
+      modelTurn: { parts: [{ inlineData: { data: 'AAAA', mimeType: 'audio/pcm;rate=24000' } }] },
+      turnComplete: true,
+    },
   }));
-  assert.equal((await bufferedNativeAudio).data, 'AAAA', 'a slow panel synth releases native audio before turn completion');
+  await panelTurnEnded;
+  await delay(400);
+  assert.equal(panelAudioEvents.length, 0, 'panel interviews never forward raw native model audio');
   panelSocket.close();
   await once(panelSocket, 'close');
+
+  const groupContext = storePreparedInterviewPrompt('live-context', user.id, 'Facilitate discussion.', {
+    format: 'group_discussion',
+    speakers: [
+      { name: 'Maya', role: 'Facilitator' },
+      { name: 'Jordan', role: 'Participant' },
+      { name: 'Sam', role: 'Participant' },
+    ],
+  });
+  const groupTicket = await createLiveTicket(user, liveRequestSchema.parse({
+    mockInterview: { sessionId: groupContext },
+  }));
+  const groupSocket = open(groupTicket.token);
+  await receive(groupSocket, 'ready');
+  const groupConnection = connections.at(-1)!;
+  const groupAudioEvents: unknown[] = [];
+  groupSocket.on('message', (raw) => {
+    const parsed = JSON.parse(raw.toString()) as { type?: string };
+    if (parsed.type === 'audio') groupAudioEvents.push(parsed);
+  });
+  const groupCaption = receive(groupSocket, 'caption');
+  const groupTurnEnded = receive(groupSocket, 'turn_complete');
+  groupConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
+    serverContent: {
+      modelTurn: { parts: [{ inlineData: { data: 'BBBB', mimeType: 'audio/pcm;rate=24000' } }] },
+      outputTranscription: { text: 'Maya speaking. Let us weigh the trade-offs.', finished: true },
+      turnComplete: true,
+    },
+  }));
+  assert.match(String((await groupCaption).text), /Let us weigh the trade-offs/);
+  await groupTurnEnded;
+  assert.equal(groupAudioEvents.length, 0, 'group_discussion interviews never forward raw native model audio');
+  groupSocket.close();
+  await once(groupSocket, 'close');
 
   const [codingProblem1, codingProblem2] = getPool('interview').slice(0, 2);
   const codingRoundId = 'live-coding-round';

@@ -380,6 +380,51 @@
   "sessions": [
     {
       "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
+      "resumeId": "b2d98b0f-5257-4d81-b19f-75ac9998f602",
+      "mode": "live",
+      "githubUrl": null,
+      "githubRepoUrl": null,
+      "projectUrl": null,
+      "githubSummary": null,
+      "projectEvidence": null,
+      "linkedinUrl": null,
+      "linkedinText": null,
+      "maxQuestions": 20,
+      "role": "Software Developer",
+      "level": "mid",
+      "interviewType": "mixed",
+      "personaId": "standard",
+      "practiceSignalsEnabled": false,
+      "format": "one_on_one",
+      "companySimulation": "campus_placement",
+      "speakers": [],
+      "lengthPreset": "full_loop",
+      "jobDescription": null,
+      "plan": {
+        "opening_greeting": "Welcome to your mid Software Developer live interview.",
+        "questions": [
+          {
+            "id": 1,
+            "text": "Live interview opening question.",
+            "phase": "warmup",
+            "category": "role_based",
+            "what_good_looks_like": "A clear, relevant spoken introduction.",
+            "max_followups": 3
+          }
+        ]
+      },
+      "currentQuestionIndex": 0,
+      "followupsUsed": 0,
+      "status": "in_progress",
+      "totalInputTokens": 1292,
+      "totalOutputTokens": 507,
+      "totalCostMicroUsd": 1084,
+      "id": "5cf81b79-eb31-416a-acb3-ca05424783c7",
+      "startedAt": "2026-12-13T06:13:11.326Z",
+      "endedAt": null
+    },
+    {
+      "userId": "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1",
       "resumeId": "02ea16e1-55b4-48c1-a617-f39e5754429e",
       "mode": "live",
       "githubUrl": null,
@@ -1004,6 +1049,15 @@
       "capturedAtMs": 1797139643556,
       "sessionId": "3e40c092-e670-48d4-be49-cf7f44100456",
       "createdAt": "2026-12-13T05:28:21.565Z"
+    },
+    {
+      "role": "interviewer",
+      "content": "Live interview opening.",
+      "questionIndex": 0,
+      "phase": "warmup",
+      "id": "a12ae56c-44a0-4147-ade4-974625fcf7d8",
+      "sessionId": "5cf81b79-eb31-416a-acb3-ca05424783c7",
+      "createdAt": "2026-12-13T06:13:11.326Z"
     }
   ],
   "evaluations": [
@@ -1366,6 +1420,132 @@
         "maxFollowups": 2,
         "claimRefs": []
       }
+    ],
+    "5cf81b79-eb31-416a-acb3-ca05424783c7": [
+      {
+        "bankId": "core-shared-impact",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "warmup",
+        "question": "Which project best shows the kind of engineering work you would bring to this role?",
+        "objective": "Sets context briefly and connects an individual contribution to the target role.",
+        "strongSignals": [
+          "Sets context briefly and connects an individual contribution to the target role."
+        ],
+        "clarifyProbe": "What was your part in the project?",
+        "deepenProbe": "How would that experience transfer to this team?",
+        "maxFollowups": 1,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-initiative",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "Could you describe a time you noticed a problem and took the initiative to address it?",
+        "objective": "Explains the situation, personal actions, and resulting change.",
+        "strongSignals": [
+          "Explains the situation, personal actions, and resulting change."
+        ],
+        "clarifyProbe": "What made it worth acting on?",
+        "deepenProbe": "How did you involve others affected by the change?",
+        "maxFollowups": 2,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-shared-trade-offs",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "resume_deep_dive",
+        "question": "What is a trade-off you've made in a project, and how did you evaluate it?",
+        "objective": "Identifies alternatives and explains the outcome with specific evidence.",
+        "strongSignals": [
+          "Identifies alternatives and explains the outcome with specific evidence."
+        ],
+        "clarifyProbe": "What alternatives did you consider?",
+        "deepenProbe": "What would have changed your decision?",
+        "maxFollowups": 2,
+        "claimRefs": [
+          "resume.project.1"
+        ]
+      },
+      {
+        "bankId": "core-general-mid-observability",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "How would you go about telling whether a release caused an increase in request errors?",
+        "objective": "Compares cohorts and baselines and checks plausible confounding factors.",
+        "strongSignals": [
+          "Compares cohorts and baselines and checks plausible confounding factors."
+        ],
+        "clarifyProbe": "What would you compare first?",
+        "deepenProbe": "How would you isolate the effect if traffic patterns also changed?",
+        "maxFollowups": 2,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-architecture",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "How would you approach designing a service that processes tasks in the background?",
+        "objective": "Clarifies requirements and explains job state, failure handling, and backpressure.",
+        "strongSignals": [
+          "Clarifies requirements and explains job state, failure handling, and backpressure."
+        ],
+        "clarifyProbe": "What guarantee does a caller need?",
+        "deepenProbe": "How would you handle a spike that lasts longer than worker capacity?",
+        "maxFollowups": 2,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-diagnosis",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "technical_depth",
+        "question": "Suppose a feature works fine in a small test but fails with realistic data. How would you investigate that?",
+        "objective": "Distinguishes scale, data shape, and dependency effects using a reproducible comparison.",
+        "strongSignals": [
+          "Distinguishes scale, data shape, and dependency effects using a reproducible comparison."
+        ],
+        "clarifyProbe": "What would you change first in the test?",
+        "deepenProbe": "How would you narrow the issue if reproducing it is expensive?",
+        "maxFollowups": 2,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-ambiguity",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Tell me about a time you had to move forward with unclear expectations.",
+        "objective": "Clarifies the uncertainty and describes a reversible first step.",
+        "strongSignals": [
+          "Clarifies the uncertainty and describes a reversible first step."
+        ],
+        "clarifyProbe": "What did you ask before starting?",
+        "deepenProbe": "How did you adapt when your first assumption was wrong?",
+        "maxFollowups": 2,
+        "claimRefs": []
+      },
+      {
+        "bankId": "core-shared-collaboration",
+        "source": "curated",
+        "difficulty": "medium",
+        "phase": "behavioral_ownership",
+        "question": "Could you share an example of a disagreement you helped resolve?",
+        "objective": "Describes each perspective, their role, and a constructive outcome.",
+        "strongSignals": [
+          "Describes each perspective, their role, and a constructive outcome."
+        ],
+        "clarifyProbe": "How did you learn what mattered to the other person?",
+        "deepenProbe": "How would you handle it if no one agreed on the outcome?",
+        "maxFollowups": 2,
+        "claimRefs": []
+      }
     ]
   },
   "dailyUsage": {
@@ -1376,7 +1556,7 @@
     "usr_9e49bf7a-b4a2-4fbd-b082-7792795284e8:interview_start:2026-12-11": 20,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-12": 2,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-12": 1,
-    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 1,
+    "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:interview_start:2026-12-13": 2,
     "usr_a14afec6-3283-45ac-9cfe-ff3036fb42d1:resume_analysis:2026-12-13": 1
   },
   "coachingProfiles": {

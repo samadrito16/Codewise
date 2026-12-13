@@ -208,7 +208,6 @@ async function openLiveRelay(ws: WebSocket, {
   let longAnswerTimer: NodeJS.Timeout | undefined;
   let backchannelTimer: NodeJS.Timeout | undefined;
   let panelTtsAbort: AbortController | undefined;
-  let panelFallbackTimer: NodeJS.Timeout | undefined;
   let panelSpeechGeneration = 0;
   const model = config.ai.models.gemini.live;
   const deeperReasoning = request.deeperReasoning === true;
@@ -236,7 +235,6 @@ async function openLiveRelay(ws: WebSocket, {
     clearTimeout(setupTimer);
     clearTimeout(longAnswerTimer);
     clearTimeout(backchannelTimer);
-    clearTimeout(panelFallbackTimer);
     panelTtsAbort?.abort();
     panelSpeechGeneration++;
     clearInterval(healthTimer);
@@ -296,14 +294,13 @@ async function openLiveRelay(ws: WebSocket, {
     let suppressResponse = false;
     let codingOutputApproved = false;
     let pendingCodingAudio: string[] = [];
-    const panelVoiceInterview = mockInterviewFormat === 'panel' && (mockInterviewSpeakers?.length ?? 0) > 1;
-    let panelFallbackAudio: string[] = [];
-    let panelFallbackBytes = 0;
+    const multiVoiceInterview =
+      (mockInterviewFormat === 'panel' || mockInterviewFormat === 'group_discussion')
+      && (mockInterviewSpeakers?.length ?? 0) > 1;
     let panelSentenceCount = 0;
     let panelSpeechTail = Promise.resolve();
     let panelSpeechFailed = false;
     let panelAudioStarted = false;
-    let panelNativeFallback = false;
 
     onUsageEnd = () => {
       if (startedAt === undefined) return;
@@ -435,20 +432,15 @@ async function openLiveRelay(ws: WebSocket, {
     }
 
     function cancelPanelSpeech() {
-      if (!panelVoiceInterview) return false;
-      const hadPendingSpeech = Boolean(panelTtsAbort || panelFallbackAudio.length || caption.trim());
+      if (!multiVoiceInterview) return false;
+      const hadPendingSpeech = Boolean(panelTtsAbort || caption.trim());
       panelSpeechGeneration++;
-      clearTimeout(panelFallbackTimer);
-      panelFallbackTimer = undefined;
       panelTtsAbort?.abort();
       panelTtsAbort = undefined;
       panelSpeechTail = Promise.resolve();
       panelSentenceCount = 0;
       panelSpeechFailed = false;
       panelAudioStarted = false;
-      panelNativeFallback = false;
-      panelFallbackAudio = [];
-      panelFallbackBytes = 0;
       if (hadPendingSpeech) {
         caption = '';
         suppressResponse = false;
@@ -458,7 +450,6 @@ async function openLiveRelay(ws: WebSocket, {
     }
 
     function queuePanelSentences(finished: boolean) {
-      if (panelNativeFallback) return;
       const segments = panelSentences(maskSecretsAndPii(caption).maskedText, mockInterviewSpeakers ?? [], finished);
       const next = segments.slice(panelSentenceCount);
       if (!next.length) return;
@@ -477,8 +468,6 @@ async function openLiveRelay(ws: WebSocket, {
                 const backlogMs = playbackUntil - performance.now() - 500;
                 if (backlogMs > 0) await new Promise(resolve => setTimeout(resolve, backlogMs));
                 if (!current()) return;
-                clearTimeout(panelFallbackTimer);
-                panelFallbackTimer = undefined;
                 panelAudioStarted = true;
                 sendAudio(data.slice(offset, offset + 32_000));
               }
@@ -495,51 +484,23 @@ async function openLiveRelay(ws: WebSocket, {
       }
     }
 
-    function useNativePanelAudio() {
-      panelFallbackTimer = undefined;
-      if (ended || speechInProgress || panelAudioStarted || panelNativeFallback || !sessionMeter.canForwardMedia()) return;
-      panelNativeFallback = true;
-      panelTtsAbort?.abort();
-      for (const data of panelFallbackAudio) sendAudio(data);
-      panelFallbackAudio = [];
-      panelFallbackBytes = 0;
-    }
-
     function finishPanelTurn() {
-      if (panelNativeFallback) {
-        cancelPanelSpeech();
-        replyInterrupted = false;
-        completeAssistantTurn();
-        return;
-      }
       queuePanelSentences(true);
       const generation = panelSpeechGeneration;
-      const fallback = panelFallbackAudio;
       void panelSpeechTail.then(async () => {
         if (ended || generation !== panelSpeechGeneration || !sessionMeter.canForwardMedia()) return;
-        if (panelNativeFallback) return;
         if (!panelAudioStarted) {
-          for (const data of fallback) {
-            if (ended || generation !== panelSpeechGeneration) return;
-            sendAudio(data);
-            await new Promise(resolve => setTimeout(resolve, 20));
-          }
-          if (!fallback.length) send({ type: 'error', message: 'Panel audio is unavailable. Follow the speaker-labelled captions.' });
+          send({ type: 'error', message: 'Panel audio is unavailable. Follow the speaker-labelled captions.' });
         } else if (panelSpeechFailed) {
           send({ type: 'error', message: 'Part of the reply could not be played. The rest is in the captions.' });
         }
       }).finally(() => {
         if (ended || generation !== panelSpeechGeneration) return;
-        clearTimeout(panelFallbackTimer);
-        panelFallbackTimer = undefined;
         panelTtsAbort = undefined;
         panelSpeechTail = Promise.resolve();
         panelSentenceCount = 0;
         panelSpeechFailed = false;
         panelAudioStarted = false;
-        panelNativeFallback = false;
-        panelFallbackAudio = [];
-        panelFallbackBytes = 0;
         send({ type: 'interaction_status', status: 'IDLE' });
         completeAssistantTurn();
       });
@@ -747,22 +708,14 @@ async function openLiveRelay(ws: WebSocket, {
               pendingCodingAudio = [];
             }
             send({ type: 'caption', role: 'assistant', text: maskSecretsAndPii(output.text).maskedText, finished: output.finished });
-            if (panelVoiceInterview) queuePanelSentences(Boolean(output.finished));
+            if (multiVoiceInterview) queuePanelSentences(Boolean(output.finished));
           }
         }
         if (!suppressResponse) {
           for (const part of content.modelTurn?.parts ?? []) {
             if (!part.thought && part.inlineData?.data && /^audio\/pcm\b/.test(part.inlineData.mimeType ?? '')) {
-              if (panelVoiceInterview && !panelNativeFallback) {
-                const bytes = Buffer.byteLength(part.inlineData.data, 'base64');
-                if (panelFallbackBytes + bytes <= MAX_BUFFER_BYTES) {
-                  panelFallbackAudio.push(part.inlineData.data);
-                  panelFallbackBytes += bytes;
-                  if (!panelAudioStarted && !panelFallbackTimer) {
-                    // A slow second synthesis pass must not leave the candidate in silence.
-                    panelFallbackTimer = setTimeout(useNativePanelAudio, 350);
-                  }
-                }
+              if (multiVoiceInterview) {
+                // Multi-speaker interviews play only per-speaker TTS; never forward raw single-voice model audio.
               } else if (codingInterview && !codingOutputApproved) {
                 if (pendingCodingAudio.length < 40) pendingCodingAudio.push(part.inlineData.data);
               } else {
@@ -781,13 +734,13 @@ async function openLiveRelay(ws: WebSocket, {
         if (awaitingInterviewReply && !content.interrupted && !replyInterrupted) {
           awaitingInterviewReply = false;
           if (!speechText.trim() && !caption.trim() && playbackUntil <= performance.now()
-            && !panelFallbackAudio.length && !suppressResponse && sessionMeter.canForwardMedia()) {
+            && !suppressResponse && sessionMeter.canForwardMedia()) {
             provider?.sendRealtimeInput({
               text: 'The last audio was unintelligible. In the current interview language, only say: Sorry, I didn’t catch that. Could you say it again? Then wait on the same question.',
             });
           }
         }
-        if (panelVoiceInterview && !suppressResponse && (panelNativeFallback || caption.trim() || panelFallbackAudio.length)) {
+        if (multiVoiceInterview && !suppressResponse && caption.trim()) {
           finishPanelTurn();
         } else {
           completeAssistantTurn();

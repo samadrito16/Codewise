@@ -82,15 +82,19 @@ export function panelSentences(transcript: string, speakers: InterviewSpeaker[],
   });
 }
 
+export function getSpeakerVoiceProfile(name: string, speakers: InterviewSpeaker[]): { voice: string; style: string } {
+  const speakerIndex = speakers.findIndex((speaker) => speaker.name === name);
+  return PANEL_VOICE_PROFILES[name.toLocaleLowerCase()]
+    ?? FALLBACK_VOICES[Math.max(0, speakerIndex) % FALLBACK_VOICES.length];
+}
+
 export async function synthesizePanelSpeech(
   segment: PanelSpeechSegment,
   speakers: InterviewSpeaker[],
   signal: AbortSignal,
   onAudio: (pcm: string) => Promise<void>,
 ): Promise<PanelSpeechAudio> {
-  const speakerIndex = speakers.findIndex(({ name }) => name === segment.speaker.name);
-  const profile = PANEL_VOICE_PROFILES[segment.speaker.name.toLocaleLowerCase()]
-    ?? FALLBACK_VOICES[Math.max(0, speakerIndex) % FALLBACK_VOICES.length];
+  const profile = getSpeakerVoiceProfile(segment.speaker.name, speakers);
   const events = await getTtsClient().interactions.create({
     model: config.ai.models.gemini.tts,
     input: [{

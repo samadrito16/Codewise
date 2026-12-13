@@ -8,7 +8,6 @@ import Settings from './Settings';
 const mockSetTheme = vi.fn();
 const mockSetPalette = vi.fn();
 const mockUpdatePrivacy = vi.fn();
-const mockUpdatePlan = vi.fn();
 const mockSignOut = vi.fn();
 const mockBackendSignIn = vi.fn();
 const mockClerkSignIn = vi.fn();
@@ -60,15 +59,6 @@ vi.mock('../context/AppContext', () => ({
       showSubmissions: true,
     },
     updatePrivacySettings: mockUpdatePrivacy,
-    adaptiveMasteryPlan: {
-      enabled: true,
-      targetGoal: 'Campus Placements in 45 Days',
-      targetDays: 45,
-      targetDate: '2026-12-31',
-      dailyPace: 1,
-      prioritizeWeakPatterns: true,
-    },
-    updateAdaptiveMasteryPlan: mockUpdatePlan,
     liveCoachVoice: 'Aoede',
     setLiveCoachVoice: vi.fn(),
   }),
@@ -120,16 +110,7 @@ describe('Phase 6 — Settings, Auth & Profile Credentials', () => {
     expect(screen.getByRole('tabpanel', { name: 'Typography' })).toBeTruthy();
     expect(screen.getByText('Font size')).toBeTruthy();
     expect(screen.queryByRole('switch', { name: 'Toggle dark mode' })).toBeNull();
-
-    fireEvent.click(nav.getByRole('link', { name: 'Adaptive Plan' }));
-    expect(screen.getByRole('switch', { name: 'Toggle adaptive mastery in YearPlanner' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Goals & timeline' }));
-    expect(screen.getByRole('slider', { name: 'Timeline Horizon' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'FAANG Interview in 30 Days' }));
-    expect(mockUpdatePlan).toHaveBeenCalledWith(expect.objectContaining({ targetDays: 30 }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Practice' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Prioritize Unmastered & Harder Patterns First' }));
-    expect(mockUpdatePlan).toHaveBeenLastCalledWith({ prioritizeWeakPatterns: false });
+    expect(nav.queryByRole('link', { name: 'Adaptive Plan' })).toBeNull();
   });
 
   it('opens privacy and account controls from individually collapsed accordions', () => {

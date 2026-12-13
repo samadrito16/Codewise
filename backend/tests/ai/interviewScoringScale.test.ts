@@ -14,9 +14,14 @@ test('live interview formats receive distinct instructions and the requested pan
   assert.match(two, /Maya \(Hiring manager\), Jordan \(Role specialist\)/);
   assert.doesNotMatch(two, /Sam \(/);
   assert.match(two, /Rotate the lead interviewer in roster order/);
+  assert.match(two, /introduce the cast once/i);
+  assert.doesNotMatch(two, /At the start of every speaker contribution, say the exact English cue/);
   assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, format: 'panel', panelSize: 3 }), /Sam \(Cross-functional partner\)/);
   assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, format: 'stress' }), /change one constraint at a time/);
-  assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, format: 'group_discussion' }), /both participants offer distinct/);
+  const groupPrompt = buildLiveMockInterviewSystemPrompt({ ...setup, format: 'group_discussion' });
+  assert.match(groupPrompt, /both participants offer distinct/);
+  assert.match(groupPrompt, /introduce the cast once/i);
+  assert.doesNotMatch(groupPrompt, /At the start of every speaker contribution, say the exact English cue/);
   assert.match(buildLiveMockInterviewSystemPrompt({ ...setup, interviewType: 'hr' }), /recruiter running an HR screen/);
 });
 
