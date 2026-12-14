@@ -50,7 +50,7 @@ export function AiCoachDisclosure({ label, ...props }: Props & { label: string }
     >
       <summary className="cursor-pointer text-xs font-semibold themed-link select-none">{label}</summary>
       {opened && (
-        <div className="mt-3 pt-3 border-t border-[var(--ca-border)]">
+        <div className="ca-disclosure-body mt-3 pt-3 border-t border-[var(--ca-border)]">
           <FocusedAiCoach {...props} />
         </div>
       )}

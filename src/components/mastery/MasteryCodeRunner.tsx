@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
 import AiAutocompleteStatus from '../ai/AiAutocompleteStatus';
+import HoldToConfirmButton from '../ui/HoldToConfirmButton';
 import { LOCAL_AUTOCOMPLETE_EDITOR_OPTIONS } from '../../lib/localAutocomplete';
 import {
   AlertTriangle,
@@ -360,14 +361,13 @@ export default function MasteryCodeRunner({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleResetStarter}
+            <HoldToConfirmButton
+              onConfirm={handleResetStarter}
               className="btn-secondary h-8 px-2.5 text-xs text-muted hover:text-primary"
               title="Reset to starter template"
             >
               <RotateCcw size={13} />
-            </button>
+            </HoldToConfirmButton>
 
             <button
               type="button"

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Editor from '@monaco-editor/react';
 import {
   CheckCircle2,
@@ -20,6 +21,7 @@ import { useEditorPreferences } from '../../hooks/useEditorPreferences';
 import EditorSettingsPopover from '../EditorSettingsPopover';
 import { LanguageSelect } from '../ui/LanguageSelect';
 import { EditorLoadingSkeleton } from '../ui/LoadingSkeleton';
+import HoldToConfirmButton from '../ui/HoldToConfirmButton';
 import { runCode, submitCode, type ExecutionResponse } from '../../services/executionService';
 
 interface InterviewCodeRunnerProps {
@@ -77,6 +79,7 @@ export default function InterviewCodeRunner({
 
   // Result drawer visibility: hidden upfront until user runs or submits code
   const [showDrawer, setShowDrawer] = useState(false);
+  const reduceMotion = useReducedMotion();
   const [activeTab, setActiveTab] = useState<'cases' | 'console'>('cases');
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
   const [runResult, setRunResult] = useState<ExecutionResponse | null>(null);
@@ -301,16 +304,15 @@ export default function InterviewCodeRunner({
             }))}
           />
 
-          {/* Reset Code Button */}
-          <button
-            type="button"
-            onClick={handleResetCode}
+          {/* Reset Code Button (hold to confirm) */}
+          <HoldToConfirmButton
+            onConfirm={handleResetCode}
             className="workspace-reset-button"
             title="Reset code to starter template"
           >
             <RotateCcw size={12} strokeWidth={1.5} />
             <span>Reset</span>
-          </button>
+          </HoldToConfirmButton>
 
           <span className="workspace-toolbar-divider" aria-hidden="true" />
 
@@ -389,11 +391,17 @@ export default function InterviewCodeRunner({
       </div>
 
       {/* 3. Bottom Drawer: Visible ONLY after running or submitting test cases */}
-      {showDrawer && (
-        <div
-          className="h-60 shrink-0 border-t flex flex-col overflow-hidden"
-          style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
-        >
+      <AnimatePresence>
+        {showDrawer && (
+          <motion.div
+            key="interview-result-drawer"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: '100%' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: '100%' }}
+            transition={{ duration: reduceMotion ? 0.16 : 0.24, ease: [0.32, 0.72, 0, 1] }}
+            className="h-60 shrink-0 border-t flex flex-col overflow-hidden"
+            style={{ backgroundColor: 'var(--ca-surface)', borderColor: 'var(--ca-border)' }}
+          >
           {/* Drawer Top Strip */}
           <div
             className="flex items-center justify-between px-3 h-9 border-b shrink-0 text-xs"
@@ -575,8 +583,9 @@ export default function InterviewCodeRunner({
               )}
             </div>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

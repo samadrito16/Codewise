@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   CheckCircle2,
   Clock,
@@ -24,6 +25,7 @@ export default function InterviewHUD({
   onToggleBriefCollapse,
 }: InterviewHUDProps) {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const remaining = round.remainingSeconds;
   const minutes = Math.floor(remaining / 60);
@@ -203,12 +205,24 @@ export default function InterviewHUD({
       </header>
 
       {/* Confirmation Modal */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
-          <div
-            className="apple-glass-sheet w-full max-w-md rounded-2xl p-6 border space-y-5"
-            style={{ borderColor: 'var(--ca-border)' }}
+      <AnimatePresence>
+        {showConfirmModal && (
+          <motion.div
+            key="interview-confirm-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
           >
+            <motion.div
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+              animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+              transition={{ duration: reduceMotion ? 0.16 : 0.2, ease: [0.32, 0.72, 0, 1] }}
+              className="apple-glass-sheet w-full max-w-md rounded-2xl p-6 border space-y-5"
+              style={{ borderColor: 'var(--ca-border)' }}
+            >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--ca-surface-muted)] text-muted border border-[var(--ca-border)]">
                 <Send size={16} strokeWidth={1.5} />
@@ -264,9 +278,10 @@ export default function InterviewHUD({
                 Confirm &amp; Grade
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

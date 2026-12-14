@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthenticateWithRedirectCallback } from '@clerk/react';
+import { useDocumentSeo } from './hooks/useDocumentSeo';
 import Layout from './components/Layout';
 import RequireAuth from './components/auth/RequireAuth';
 import RequireRole from './components/auth/RequireRole';
@@ -113,6 +114,7 @@ function AuthModalOverlay({
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
+  useDocumentSeo(location.pathname);
   const state = location.state as {
     backgroundLocation?: { pathname: string; search?: string; hash?: string };
     from?: { pathname: string; search?: string };

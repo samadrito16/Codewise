@@ -205,3 +205,65 @@ it('preserves the mock interview transcript when reconnecting with the same live
     body: JSON.stringify({ mockInterview: { sessionId: 'context-2' } }),
   }));
 });
+
+it('groups adjacent answers after interim replacements and separates panelists', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', InterviewSocket);
+  vi.stubGlobal('AudioContext', vi.fn());
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
+  const { result } = renderHook(useLiveInterview);
+  await act(() => result.current.start('session-1'));
+  const socket = InterviewSocket.latest;
+  act(() => {
+    socket.emit({ type: 'ready', maxSessionSeconds: 300 });
+    for (const [id, text] of [[1, 'What?'], [2, 'I'], [2, "I cannot hear you."], [3, 'Hello?']]) {
+      socket.emit({ type: 'caption', role: 'user', id, text, replace: true });
+    }
+    socket.emit({ type: 'speech_end', id: 3 });
+  });
+  expect(result.current.thinking).toBe(true);
+  act(() => {
+    play.mockReturnValue(0);
+    socket.emit({ type: 'audio', speaker: 'Mr. Rao', data: 'AAAA', caption: 'Mr. Rao speaking. Yes.' });
+    socket.emit({ type: 'audio', speaker: 'Jordan', data: 'AAAA', caption: 'Jordan speaking. Hello.' });
+    socket.emit({ type: 'turn_complete' });
+    vi.advanceTimersByTime(1);
+  });
+  expect(result.current.captions.every(c => c.role !== 'assistant' || c.finished)).toBe(true);
+  expect(result.current.thinking).toBe(false);
+  expect(result.current.captions.map(c => c.text)).toEqual([
+    'What? I cannot hear you. Hello?', 'Mr. Rao speaking. Yes.', 'Jordan speaking. Hello.',
+  ]);
+  act(() => socket.emit({ type: 'speech_end', id: 4 }));
+  act(() => vi.advanceTimersByTime(30_000));
+  expect(result.current.thinking).toBe(false);
+  expect(result.current.error).toContain('speak again');
+});
+
+it('keeps delayed dictation in speech order and waits for the final words before reporting', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', InterviewSocket);
+  vi.stubGlobal('AudioContext', vi.fn());
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
+  const { result } = renderHook(useLiveInterview);
+  await act(() => result.current.start('session-1'));
+  const socket = InterviewSocket.latest;
+  act(() => {
+    socket.emit({ type: 'ready', maxSessionSeconds: 300 });
+    socket.emit({ type: 'speech_end', id: 1, dictating: true });
+    socket.emit({ type: 'caption', role: 'assistant', text: 'And then?' });
+    socket.emit({ type: 'turn_complete' });
+    socket.emit({ type: 'speech_end', id: 2, dictating: true });
+    socket.emit({ type: 'caption', role: 'user', id: 2, text: 'I, I tried again.', replace: true, finished: true });
+  });
+  expect(result.current.captions[0].finished).toBe(false);
+  let report!: ReturnType<typeof result.current.finish>;
+  act(() => { report = result.current.finish(); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(dispose).not.toHaveBeenCalled();
+    socket.emit({ type: 'caption', role: 'user', id: 1, text: 'Um, I did, uh, a prototype.', replace: true, finished: true });
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect((await report).map(c => c.text)).toEqual(['Um, I did, uh, a prototype.', 'And then?', 'I, I tried again.']);
+});

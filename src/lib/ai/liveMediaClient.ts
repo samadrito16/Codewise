@@ -89,7 +89,8 @@ export class LiveMediaClient {
     };
     const wasPlaying = this.sources.size > 0;
     this.sources.add(source);
-    const start = Math.max(this.audio.currentTime + 0.025, this.nextPlayback);
+    const start = this.nextPlayback > this.audio.currentTime
+      ? this.nextPlayback : this.audio.currentTime + 0.1;
     this.nextPlayback = start + buffer.duration;
     source.start(start);
     if (!wasPlaying) this.onPlaybackChange?.(true);

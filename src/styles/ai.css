@@ -16,18 +16,23 @@
   background: color-mix(in srgb, var(--ca-surface-muted) 88%, transparent);
   border: 1px solid color-mix(in srgb, var(--ca-text) 8%, var(--ca-border));
   transition:
-    transform 110ms ease-out,
-    background-color 150ms var(--ca-ease),
-    border-color 150ms var(--ca-ease),
-    box-shadow 150ms var(--ca-ease);
+    scale 120ms var(--ca-ease-out),
+    translate 140ms var(--ca-ease-out),
+    background-color 150ms var(--ca-ease-out),
+    border-color 150ms var(--ca-ease-out),
+    box-shadow 150ms var(--ca-ease-out);
 }
-.ai-action-chip:hover:not(:disabled) {
-  background: var(--ca-surface);
-  border-color: color-mix(in srgb, var(--ca-text) 16%, var(--ca-border));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+@media (hover: hover) and (pointer: fine) {
+  .ai-action-chip:hover:not(:disabled) {
+    background: var(--ca-surface);
+    border-color: color-mix(in srgb, var(--ca-text) 16%, var(--ca-border));
+    translate: 0 -1px;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.12);
+  }
 }
 .ai-action-chip:active:not(:disabled) {
-  transform: scale(0.96);
+  scale: 0.96;
+  translate: 0 0;
 }
 .ai-action-chip:disabled {
   opacity: 0.45;

@@ -1,4 +1,5 @@
 import { apiFetch, apiRequest } from '../lib/api';
+import { readEventStream } from '../lib/eventStream';
 
 export interface LiveCoachVoice {
   id: string;
@@ -399,37 +400,9 @@ export async function streamCoach(
   throw new Error('The coaching stream ended early. Please try again.');
 }
 
-async function* readCoachEvents(response: Response) {
-  if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
-    throw new Error('The server did not return a coaching stream.');
-  }
-
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = '';
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return;
-      buffer += value;
-      let boundary = /\r?\n\r?\n/.exec(buffer);
-      while (boundary) {
-        const frame = buffer.slice(0, boundary.index);
-        buffer = buffer.slice(boundary.index + boundary[0].length);
-        const lines = frame.split(/\r?\n/);
-        const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim();
-        const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-        if (event && data) {
-          const parsed: unknown = JSON.parse(data);
-          if (event === 'error') {
-            throw new Error((parsed as { message?: string }).message || 'AI coaching failed mid-stream. Please try again.');
-          }
-          yield { event, data: parsed };
-        }
-        boundary = /\r?\n\r?\n/.exec(buffer);
-      }
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
+function readCoachEvents(response: Response) {
+  return readEventStream(response, {
+    invalidResponse: 'The server did not return a coaching stream.',
+    streamError: 'AI coaching failed mid-stream. Please try again.',
+  });
 }

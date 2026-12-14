@@ -28,12 +28,13 @@ const repo = getAiRepository();
 await repo.init();
 
 test('Live relay authorizes tickets, verifies debriefs, masks text and meters screen sharing', { timeout: 15_000 }, async t => {
+  let providePanelAudio = false;
   let voiceListRequests = 0;
   const blockExternalFetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (url.hostname === 'generativelanguage.googleapis.com' && url.pathname === '/v1beta/interactions') {
-      return new Response('event: step.complete\ndata: {"event_type":"step.complete"}\n\n', {
+      return new Response((providePanelAudio ? 'event: step.delta\ndata: {"event_type":"step.delta","delta":{"type":"audio","data":"CCCC"}}\n\n' : '') + 'event: step.complete\ndata: {"event_type":"step.complete"}\n\n', {
         status: 200,
         headers: { 'Content-Type': 'text/event-stream' },
       });
@@ -78,7 +79,10 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
       sendToolResponse(input) { toolResponses.push(input); },
       close() {},
     };
-  });
+  }, async pcm => ({
+    transcript: Buffer.from(pcm, 'base64').length >= 4800 ? 'Um, I, I would start with the requirements.' : '',
+    model: config.ai.models.gemini.small, inputTokens: 1, outputTokens: 1, reasoningTokens: 0, costMicroUsd: 1,
+  }));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
@@ -575,15 +579,21 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   const beganEvent = await began;
   assert.equal(typeof beganEvent.id, 'number');
   assert.equal(typeof beganEvent.timestamp, 'number');
+  sendSpeech();
   const firstCandidateChunk = receive(mockSocket, 'caption');
+  mockMessage({ serverContent: { interimInputTranscription: { text: 'A guess' } } });
   mockMessage({ serverContent: { inputTranscription: { text: 'I would ' }, interrupted: true } });
-  const firstChunk = await firstCandidateChunk;
+
   const replyEnded = receive(mockSocket, 'turn_complete');
   mockMessage({ serverContent: { turnComplete: true } });
   assert.equal(typeof (await replyEnded).timestamp, 'number');
-  const nextCandidateChunk = receive(mockSocket, 'caption');
+
   mockMessage({ serverContent: { inputTranscription: { text: 'start with the requirements.' } } });
-  assert.equal((await nextCandidateChunk).id, firstChunk.id);
+  mockSocket.send(JSON.stringify({ type: 'audio_end' }));
+  const firstChunk = await firstCandidateChunk;
+  assert.equal(firstChunk.id, beganEvent.id);
+  assert.equal(firstChunk.finished, true);
+  assert.equal(firstChunk.text, 'Um, I, I would start with the requirements.');
   mockSocket.close();
   await once(mockSocket, 'close');
 
@@ -618,9 +628,17 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   });
   const panelTicket = await preflight({ mockInterview: { sessionId: panelContext } });
   assert.equal(panelTicket.status, 201);
+  const timerSpy = t.mock.method(globalThis, 'setTimeout');
   const panelSocket = open(panelTicket.data.token);
   await receive(panelSocket, 'ready');
   const panelConnection = connections.at(-1)!;
+  const replyDeadline = timerSpy.mock.calls.find(call => call.arguments[1] === 12_000);
+  assert.ok(replyDeadline);
+  const beforeRetry = sentContext.length;
+  (replyDeadline.arguments[0] as () => void)();
+  assert.equal(sentContext.length, beforeRetry + 1);
+  assert.match(JSON.stringify(sentContext.at(-1)), /last unanswered turn/);
+  timerSpy.mock.restore();
   const panelAudioEvents: unknown[] = [];
   panelSocket.on('message', (raw) => {
     const parsed = JSON.parse(raw.toString()) as { type?: string };
@@ -636,6 +654,15 @@ test('Live relay authorizes tickets, verifies debriefs, masks text and meters sc
   await panelTurnEnded;
   await delay(400);
   assert.equal(panelAudioEvents.length, 0, 'panel interviews never forward raw native model audio');
+  providePanelAudio = true;
+  const synthesized = receive(panelSocket, 'audio');
+  const panelComplete = receive(panelSocket, 'turn_complete');
+  panelConnection.callbacks.onmessage(Object.assign(new LiveServerMessage(), {
+    serverContent: { outputTranscription: { text: "Maya speaking. I'm Mr. Rao.", finished: true }, turnComplete: true },
+  }));
+  assert.deepEqual(await synthesized, { type: 'audio', data: 'CCCC', speaker: 'Maya', caption: "Maya speaking. I'm Mr. Rao." });
+  await panelComplete;
+  providePanelAudio = false;
   panelSocket.close();
   await once(panelSocket, 'close');
 

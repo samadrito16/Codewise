@@ -335,10 +335,12 @@ test('MockInterview routes cover upload, tailoring, private debriefs, live pract
   });
   const cameraCalls: string[][] = [];
   let cameraShouldFail = false;
+  let cameraGate: Promise<void> | undefined;
   app.use('/api/mock-interview', createMockInterviewRouter({
     store, router, aiRepo,
     analyzeCamera: async (frames) => {
       cameraCalls.push(frames);
+      await cameraGate;
       if (cameraShouldFail) throw new Error('Camera provider unavailable');
       return {
         feedback: {
@@ -674,7 +676,12 @@ test('MockInterview routes cover upload, tailoring, private debriefs, live pract
         value: 800 + index * 50,
       })),
     };
-    const cameraComplete = async (cameraSnapshots: string[], practiceSignalsEnabled = false, practiceSignals?: unknown[]) => {
+    const cameraComplete = async (
+      cameraSnapshots: string[],
+      practiceSignalsEnabled = false,
+      practiceSignals?: unknown[],
+      transcript = cameraTranscript,
+    ) => {
       const prepared = await fetch(`${base}/live/prepare`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: 'Backend Engineer', level: 'mid', interviewType: 'mixed', format: 'group_discussion', practiceSignalsEnabled }),
@@ -682,13 +689,53 @@ test('MockInterview routes cover upload, tailoring, private debriefs, live pract
       assert.equal(prepared.status, 201);
       const { session } = await prepared.json() as { session: { id: string; practiceSignalsEnabled?: boolean }; liveContextId: string };
       const completed = await fetch(`${base}/${session.id}/complete`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript: cameraTranscript, cameraSnapshots, practiceSignals }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify({ transcript, cameraSnapshots, practiceSignals }),
       });
       return { completed, id: session.id, session };
     };
+    let releaseCamera!: () => void;
+    cameraGate = new Promise<void>(resolve => { releaseCamera = resolve; });
     const withCamera = await cameraComplete(frames, true, [practiceSignal]);
     assert.equal(withCamera.completed.status, 200);
+    assert.match(withCamera.completed.headers.get('content-type') ?? '', /^text\/event-stream/);
+    const reader = withCamera.completed.body!.getReader();
+    const decoder = new TextDecoder();
+    let stream = '';
+    try {
+      while (!stream.includes('Reviewing your camera feedback')) {
+        const chunk = await reader.read();
+        if (chunk.done) assert.fail('Missing camera progress');
+        stream += decoder.decode(chunk.value, { stream: true });
+      }
+      assert.doesNotMatch(stream, /event: done|Saving your report/);
+      assert.equal(await store.getReport('user-1', withCamera.id), null);
+    } finally {
+      releaseCamera();
+      cameraGate = undefined;
+    }
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      stream += decoder.decode(chunk.value, { stream: true });
+    }
+    reader.releaseLock();
+    const events = stream.split('\n\n').filter(frame => frame.startsWith('event: ')).map(frame => {
+      const [event, data] = frame.split('\n');
+      return [event.slice(7), JSON.parse(data.slice(6))];
+    });
+    assert.deepEqual(events, [
+      ['progress', { percent: 12, activity: 'Preparing your transcript' }],
+      ['progress', { percent: 25, activity: 'Analyzing your answers' }],
+      ['progress', { percent: 75, activity: 'Analyzed 1 of 1 answer' }],
+      ['progress', { percent: 80, activity: 'Assembling your feedback' }],
+      ['progress', { percent: 88, activity: 'Reviewing your camera feedback' }],
+      ['progress', { percent: 95, activity: 'Saving your report' }],
+      ['done', { percent: 100, activity: 'Report ready' }],
+    ]);
+    const retried = await fetch(`${base}/${withCamera.id}/complete`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ transcript: cameraTranscript, cameraSnapshots: frames }),
+    });
+    assert.equal(await retried.text(), 'event: done\ndata: {"percent":100,"activity":"Report ready"}\n\n');
     assert.equal(withCamera.session.practiceSignalsEnabled, true);
     const savedWithCamera = await store.getReport('user-1', withCamera.id);
     assert.equal(savedWithCamera?.session.format, 'group_discussion');
@@ -707,12 +754,20 @@ test('MockInterview routes cover upload, tailoring, private debriefs, live pract
     cameraShouldFail = true;
     const failedCamera = await cameraComplete(frames, false, [practiceSignal]);
     assert.equal(failedCamera.completed.status, 200);
+    assert.match(await failedCamera.completed.text(), /event: done/);
     assert.equal((await store.getReport('user-1', failedCamera.id))?.report.cameraFeedback?.status, 'unavailable');
     assert.equal((await store.getReport('user-1', failedCamera.id))?.report.practiceSignals, undefined);
-    const tooFew = await cameraComplete([frames[0]]);
+    const tooFew = await cameraComplete([frames[0]], false, undefined, cameraTranscript.slice(0, 1));
     assert.equal(tooFew.completed.status, 200);
+    const noAnswers = await tooFew.completed.text();
+    assert.doesNotMatch(noAnswers, /Analyzing your answers|Analyzed|Reviewing your camera feedback/);
+    assert.match(noAnswers, /event: done/);
     assert.equal((await store.getReport('user-1', tooFew.id))?.report.cameraFeedback?.status, 'insufficient');
-    assert.equal((await cameraComplete(['AAAA'])).completed.status, 400);
+    const invalidCamera = await fetch(`${base}/${tooFew.id}/complete`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ transcript: cameraTranscript, cameraSnapshots: ['AAAA'] }),
+    });
+    assert.equal(invalidCamera.status, 400);
     assert.equal(cameraCalls.length, 2);
 
     assert.equal(await store.getReport('user-2', withCamera.id), null);

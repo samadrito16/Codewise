@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /settings
+Disallow: /profile
+Disallow: /sso-callback
+Disallow: /login/sso-callback
+
+Sitemap: /sitemap.xml

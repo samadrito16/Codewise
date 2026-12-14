@@ -44,9 +44,9 @@ export function LiveCoachVoicePicker() {
           <span className="min-w-0 truncate text-secondary">
             Selected voice <strong className="ml-1 text-primary">{selectedVoice?.name ?? liveCoachVoice}</strong>
           </span>
-          <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-muted group-open:rotate-180" />
+          <ChevronDown aria-hidden="true" size={16} className="ca-disclosure-chevron shrink-0 text-muted group-open:rotate-180" />
         </summary>
-        {expanded && <div className="space-y-3 border-t border-[var(--ca-border)] p-3">
+        {expanded && <div className="ca-disclosure-body space-y-3 border-t border-[var(--ca-border)] p-3">
             {liveCoachVoice !== defaultVoice && (
               <button type="button" className="ai-action-chip" onClick={() => setLiveCoachVoice(defaultVoice)}>
                 Use default ({defaultVoice})
