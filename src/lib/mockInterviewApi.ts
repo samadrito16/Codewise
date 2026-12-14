@@ -1,10 +1,17 @@
-import { apiRequest } from './api';
+import { apiFetch, apiRequest } from './api';
+import { readEventStream } from './eventStream';
 import type { CompanySimulation } from './companyInterviewSimulations';
 import type { InterviewerPersonaId, InterviewPracticeSignal } from '../types/interview';
 
 export type InterviewLengthPreset = 'focused' | 'standard' | 'full_loop';
 export type InterviewLevel = 'intern' | 'junior' | 'mid' | 'senior' | 'staff';
 export type InterviewType = 'behavioral' | 'technical' | 'system_design' | 'mixed' | 'hr';
+export interface InterviewReportProgress {
+  percent: number;
+  activity: string;
+}
+
+type LiveInterviewTranscript = Array<{ role: 'interviewer' | 'candidate'; content: string; timestamp?: number }>;
 export interface InterviewSetupSettings {
   role: string;
   level: InterviewLevel;
@@ -349,7 +356,7 @@ export const mockInterviewApi = {
 
   completeLiveInterview: (
     sessionId: string,
-    transcript: Array<{ role: 'interviewer' | 'candidate'; content: string; timestamp?: number }>,
+    transcript: LiveInterviewTranscript,
     cameraSnapshots?: string[],
     signal?: AbortSignal,
     practiceSignals?: InterviewPracticeSignal[],
@@ -364,6 +371,46 @@ export const mockInterviewApi = {
       body: JSON.stringify({ transcript, cameraSnapshots, practiceSignals }),
       signal,
     }),
+
+  streamLiveInterviewReport: async (
+    sessionId: string,
+    draft: {
+      transcript: LiveInterviewTranscript;
+      cameraSnapshots?: string[];
+      practiceSignals?: InterviewPracticeSignal[];
+    },
+    signal: AbortSignal,
+    onProgress: (progress: InterviewReportProgress) => void,
+  ) => {
+    const response = await apiFetch(`/mock-interview/${encodeURIComponent(sessionId)}/complete`, {
+      method: 'POST',
+      headers: { Accept: 'text/event-stream' },
+      body: JSON.stringify(draft),
+      signal,
+    });
+    const streamError = 'The report connection ended early. Please try again.';
+    const events = readEventStream(response, {
+      invalidResponse: 'The server did not return report progress. Please try again.',
+      streamError,
+      readError: streamError,
+    });
+    let previousPercent = 0;
+    for await (const { event, data } of events) {
+      const progress = data as Partial<InterviewReportProgress> | null;
+      const percent = progress?.percent;
+      const activity = progress?.activity;
+      if (typeof percent !== 'number' || !Number.isInteger(percent) || typeof activity !== 'string' || !activity) continue;
+      if (event === 'done' && percent === 100) {
+        onProgress({ percent, activity });
+        return;
+      }
+      if (event === 'progress' && percent >= previousPercent && percent < 100) {
+        previousPercent = percent;
+        onProgress({ percent, activity });
+      }
+    }
+    throw new Error(streamError);
+  },
 
   getReport: (sessionId: string) =>
     apiRequest<{

@@ -254,13 +254,21 @@ async function logUsage(
 async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let cursor = 0;
+  let failed = false;
   async function worker() {
-    while (cursor < items.length) {
+    while (!failed && cursor < items.length) {
       const idx = cursor++;
-      results[idx] = await fn(items[idx], idx);
+      try {
+        results[idx] = await fn(items[idx], idx);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  const workers = await Promise.allSettled(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  const failure = workers.find(worker => worker.status === 'rejected');
+  if (failure?.status === 'rejected') throw failure.reason;
   return results;
 }
 
@@ -302,6 +310,7 @@ export function createMockInterviewRouter(deps?: {
   };
 
   const r = Router();
+  const completingSessions = new Set<string>();
   r.use(requireAuth);
 
   r.get('/question-suggestions', async (req, res, next) => {
@@ -810,14 +819,48 @@ export function createMockInterviewRouter(deps?: {
   });
 
   r.post('/:id/complete', aiMinuteLimiter, aiConcurrencyLimiter(1), async (req, res, next) => {
+    const stream = req.accepts(['json', 'text/event-stream']) === 'text/event-stream';
+    const sessionKey = JSON.stringify([req.user!.id, req.params.id]);
+    let ownsCompletion = false;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    res.vary('Accept');
+
+    const sendEvent = (event: string, data: object) => {
+      if (!stream || res.destroyed || res.writableEnded) return;
+      if (!res.headersSent) {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'private, no-store, no-transform');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.flushHeaders();
+        heartbeat = setInterval(() => res.write(': keep-alive\n\n'), 15_000);
+        res.once('close', () => clearInterval(heartbeat));
+      }
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    const progress = (percent: number, activity: string) => sendEvent('progress', { percent, activity });
+    const completed = (result: NonNullable<Awaited<ReturnType<typeof store.getReport>>>) => {
+      if (res.destroyed) return;
+      if (!stream) {
+        res.json(result);
+        return;
+      }
+      sendEvent('done', { percent: 100, activity: 'Report ready' });
+      res.end();
+    };
+
     try {
       const body = liveCompleteSchema.parse(req.body);
+      if (completingSessions.has(sessionKey)) {
+        throw new AppError('Your report is still being generated. Wait a moment, then try again.', 409, 'REPORT_IN_PROGRESS');
+      }
+      completingSessions.add(sessionKey);
+      ownsCompletion = true;
       const data = await store.getSession(req.user!.id, req.params.id);
       if (!data) throw new AppError('Interview session not found.', 404, 'SESSION_NOT_FOUND');
       if (data.session.status !== 'in_progress') {
         const existingReport = await store.getReport(req.user!.id, req.params.id);
         if (existingReport) {
-          res.json(existingReport);
+          completed(existingReport);
           return;
         }
         throw new AppError('This interview session has already ended.', 409, 'SESSION_ENDED');
@@ -825,6 +868,7 @@ export function createMockInterviewRouter(deps?: {
 
       const repo = getRepo();
       const policyVersion = await assertAiAvailable(repo, router);
+      progress(12, 'Preparing your transcript');
       const resume = data.session.resumeId ? await store.getResume(req.user!.id, data.session.resumeId) : null;
 
       let currentQuestionIndex = -1;
@@ -858,6 +902,9 @@ export function createMockInterviewRouter(deps?: {
       const answeredExchanges = exchanges.filter((turns) => turns.length > 1);
       const guide = await store.getPrivateGuide(req.user!.id, data.session.id);
       const format = data.session.format ?? (data.session.interviewType === 'hr' ? 'hr' : 'one_on_one');
+      const answerCount = answeredExchanges.length;
+      let analyzed = 0;
+      if (answerCount) progress(25, 'Analyzing your answers');
       const evaluated = await mapWithConcurrency(answeredExchanges, 3, async (turns) => {
         const question = turns[0];
         const agenda = matchGuideQuestion(question.content, guide);
@@ -875,6 +922,8 @@ export function createMockInterviewRouter(deps?: {
         addedOutput += metrics.outputTokens;
         addedCost += metrics.costMicroUsd;
         await logUsage(repo, req.user!.id, data.session.id, policyVersion, metrics);
+        analyzed += 1;
+        progress(25 + Math.floor(50 * analyzed / answerCount), `Analyzed ${analyzed} of ${answerCount} ${answerCount === 1 ? 'answer' : 'answers'}`);
         return {
           questionIndex: question.questionIndex,
           questionText: question.content,
@@ -884,6 +933,7 @@ export function createMockInterviewRouter(deps?: {
         };
       });
 
+      progress(80, 'Assembling your feedback');
       const reportOverall = buildReport({
         format,
         companySimulation: data.session.companySimulation,
@@ -900,6 +950,7 @@ export function createMockInterviewRouter(deps?: {
             const flags = await repo.getRuntimeFlags();
             const spend = await repo.getTodaySpendMicroUsd();
             if (flags.globalEnabled && spend < flags.dailySpendCapMicroUsd) {
+              progress(88, 'Reviewing your camera feedback');
               const { feedback, metrics } = await analyzeCamera(snapshots);
               cameraFeedback = feedback;
               addedInput += metrics.inputTokens;
@@ -913,6 +964,7 @@ export function createMockInterviewRouter(deps?: {
         }
       }
 
+      progress(95, 'Saving your report');
       const saved = await store.saveCompletedLiveSession(
         req.user!.id,
         data.session.id,
@@ -935,9 +987,19 @@ export function createMockInterviewRouter(deps?: {
           : undefined,
       );
       if (!saved) throw new AppError('Interview session not found.', 404, 'SESSION_NOT_FOUND');
-      res.json(saved);
+      completed(saved);
     } catch (err) {
-      next(err);
+      if (!res.destroyed) {
+        if (stream && res.headersSent) {
+          sendEvent('error', { message: err instanceof AppError ? err.message : 'Could not generate the interview report. Please try again.' });
+          res.end();
+        } else {
+          next(err);
+        }
+      }
+    } finally {
+      clearInterval(heartbeat);
+      if (ownsCompletion) completingSessions.delete(sessionKey);
     }
   });
 

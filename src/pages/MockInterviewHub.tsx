@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import { SpeakerContributions } from '../components/interview/SpeakerContributions';
 import SmoothTranscriptText from '../components/interview/SmoothTranscriptText';
 import InterviewerPersonaSelector from '../components/interview/InterviewerPersonaSelector';
+import InterviewReportGeneration from '../components/interview/InterviewReportGeneration';
 import { InterviewProgress, InterviewSkeleton } from '../components/interview/InterviewProgress';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getInterviewFormat, INTERVIEW_FORMATS } from '../lib/mockInterviewFormats';
@@ -18,6 +19,7 @@ import { useLiveInterview } from '../hooks/useLiveInterview';
 import {
   mockInterviewApi,
   type InterviewFormat,
+  type InterviewReportProgress,
   type CampusStage,
   type InterviewSetupSettings,
   type StoredInterviewSession,
@@ -93,9 +95,7 @@ export default function MockInterviewHub() {
   const reportRequest = useRef<AbortController>();
   const reportDraft = useRef<{
     sessionId: string;
-    transcript: Parameters<typeof mockInterviewApi.completeLiveInterview>[1];
-    snapshots: Parameters<typeof mockInterviewApi.completeLiveInterview>[2];
-    practiceSignals: Parameters<typeof mockInterviewApi.completeLiveInterview>[4];
+    payload: Parameters<typeof mockInterviewApi.streamLiveInterviewReport>[1];
   }>();
   const transcriptScrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScrollRef = useRef(true);
@@ -141,8 +141,7 @@ export default function MockInterviewHub() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [finishing, setFinishing] = useState(false);
-  const [reportFailed, setReportFailed] = useState(false);
+  const [reportGeneration, setReportGeneration] = useState<{ progress: InterviewReportProgress; error?: string }>();
   const [error, setError] = useState('');
   const [activeSessionId, setActiveSessionId] = useState('');
   const [activeLiveContextId, setActiveLiveContextId] = useState('');
@@ -275,8 +274,7 @@ export default function MockInterviewHub() {
     if (!activeSessionId || reportRequest.current) return;
     const request = new AbortController();
     reportRequest.current = request;
-    setFinishing(true);
-    setReportFailed(false);
+    setReportGeneration({ progress: { percent: 0, activity: 'Preparing your transcript' } });
     setError('');
     try {
       if (reportDraft.current?.sessionId !== activeSessionId) {
@@ -285,34 +283,36 @@ export default function MockInterviewHub() {
         if (request.signal.aborted) return;
         reportDraft.current = {
           sessionId: activeSessionId,
-          snapshots,
-          practiceSignals: activeSetup?.practiceSignalsEnabled ? computeInterviewPracticeSignals(captions) : [],
-          transcript: captions.filter(caption => caption.text.trim()).map(caption => ({
-            role: caption.role === 'assistant' ? 'interviewer' : 'candidate',
-            content: caption.text.trim(),
-            timestamp: caption.timestamp,
-          })),
+          payload: {
+            cameraSnapshots: snapshots,
+            practiceSignals: activeSetup?.practiceSignalsEnabled ? computeInterviewPracticeSignals(captions) : [],
+            transcript: captions.filter(caption => caption.text.trim()).map(caption => ({
+              role: caption.role === 'assistant' ? 'interviewer' : 'candidate',
+              content: caption.text.trim(),
+              timestamp: caption.timestamp,
+            })),
+          },
         };
       }
-      const { transcript, snapshots, practiceSignals } = reportDraft.current;
-      await mockInterviewApi.completeLiveInterview(activeSessionId, transcript, snapshots, request.signal, practiceSignals);
+      await mockInterviewApi.streamLiveInterviewReport(activeSessionId, reportDraft.current.payload, request.signal, progress => {
+        if (!request.signal.aborted) setReportGeneration({ progress });
+      });
+      if (request.signal.aborted) return;
       reportDraft.current = undefined;
       navigate(`/mock-interview/report/${activeSessionId}`);
     } catch (caught) {
       if (!request.signal.aborted) {
-        setReportFailed(true);
-        setError(caught instanceof Error ? caught.message : 'Could not generate the interview report.');
+        const message = caught instanceof Error ? caught.message : 'Could not generate the interview report.';
+        setReportGeneration(previous => previous && { ...previous, error: message });
       }
     } finally {
       reportRequest.current = undefined;
-      if (!request.signal.aborted) setFinishing(false);
     }
   };
 
   const cancelInterview = () => {
     reportDraft.current = undefined;
     wasLiveReadyRef.current = false;
-    setReportFailed(false);
     camera.stop();
     live.stop();
     setActiveSessionId('');
@@ -342,7 +342,7 @@ export default function MockInterviewHub() {
   }, [live.captions]);
 
   useEffect(() => {
-    if (!activeSessionId || finishing || reportFailed || reportRequest.current || live.captions.length === 0) return;
+    if (!activeSessionId || reportGeneration || reportRequest.current || live.captions.length === 0) return;
     const endedNaturally = Boolean(live.endedByInterviewer) && !live.interviewerSpeaking;
     const sessionClosedCleanly = wasLiveReadyRef.current && live.phase === 'idle' && !live.error;
     if (endedNaturally || sessionClosedCleanly) {
@@ -350,8 +350,7 @@ export default function MockInterviewHub() {
     }
   }, [
     activeSessionId,
-    finishing,
-    reportFailed,
+    reportGeneration,
     live.endedByInterviewer,
     live.interviewerSpeaking,
     live.phase,
@@ -359,16 +358,19 @@ export default function MockInterviewHub() {
     live.captions.length,
   ]);
 
-  const liveActive = live.phase !== 'idle' || finishing || Boolean(activeSessionId);
+  if (reportGeneration) {
+    return <InterviewReportGeneration {...reportGeneration} onRetry={() => void finishInterview()} />;
+  }
+
+  const liveActive = live.phase !== 'idle' || Boolean(activeSessionId);
   const activeFormat = activeSetup ? getInterviewFormat(activeSetup) : format;
   const activeSimulation = activeSetup?.companySimulation ?? companySimulation;
   const activeSimulationDetails = COMPANY_INTERVIEW_SIMULATIONS[activeSimulation];
   const speakers = activeSetup?.speakers ?? [];
   const SimulationIcon = SIMULATION_ICONS[activeSimulation];
-  const showCamera = live.phase === 'ready' && !finishing;
+  const showCamera = live.phase === 'ready';
   const hostLabel = activeFormat === 'group_discussion' ? 'AI group' : activeFormat === 'panel' ? 'AI panel' : 'Interviewer';
-  const liveStatus = finishing ? 'Preparing your report…'
-    : live.phase === 'connecting' ? 'Connecting…'
+  const liveStatus = live.phase === 'connecting' ? 'Connecting…'
     : live.phase === 'idle' ? 'Voice session ended'
     : live.interviewerSpeaking ? `${hostLabel} speaking`
     : live.candidateSpeaking ? 'Listening to your answer'
@@ -472,7 +474,7 @@ export default function MockInterviewHub() {
                 className="min-h-48 max-h-[min(420px,55vh)] space-y-5 overflow-y-auto overscroll-contain p-4 focus-visible:outline-offset-[-4px] sm:min-h-80 sm:p-5"
               >
                 <AnimatePresence mode="wait" initial={false}>
-                  {finishing || live.phase === 'connecting' ? (
+                  {live.phase === 'connecting' ? (
                     <motion.div
                       key="transcript-skeleton"
                       initial={{ opacity: 0 }}
@@ -573,15 +575,14 @@ export default function MockInterviewHub() {
                   </div>
                 </div>
               )}
-              {(live.phase === 'idle' || live.error) && !finishing && !reportFailed && activeLiveContextId && (
+              {(live.phase === 'idle' || live.error) && activeLiveContextId && (
                 <button type="button" onClick={retryLiveInterview} className={LIVE_BUTTON}>Retry interviewer</button>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" disabled={finishing} onClick={cancelInterview} className={LIVE_BUTTON}>Cancel</button>
-              <button type="button" disabled={finishing || live.phase === 'connecting' || (!reportFailed && !live.captions.length)} onClick={() => void finishInterview()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ca-accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--ca-accent-text)] transition-[filter] hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">
-                {finishing ? <Loader2 className="motion-safe:animate-spin" size={16} aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
-                {finishing ? 'Generating report…' : reportFailed ? 'Retry report' : 'Finish Interview'}
+              <button type="button" onClick={cancelInterview} className={LIVE_BUTTON}>Cancel</button>
+              <button type="button" disabled={live.phase === 'connecting' || !live.captions.length} onClick={() => void finishInterview()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ca-accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--ca-accent-text)] transition-[filter] hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">
+                <FileText size={16} aria-hidden="true" /> Finish Interview
               </button>
             </div>
           </footer>
