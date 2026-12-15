@@ -4,6 +4,7 @@ import DashboardHero, { flagshipFeatures } from '../components/DashboardHero';
 import DashboardAiWorkspacePreview from '../components/DashboardAiWorkspacePreview';
 import DashboardStory from '../components/DashboardStory';
 import DashboardTextReveal from '../components/DashboardTextReveal';
+import SlidingTopicsTicker from '../components/SlidingTopicsTicker';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
@@ -14,6 +15,7 @@ function GuestDashboard() {
   return (
     <>
       <DashboardHero />
+      <SlidingTopicsTicker />
       <DashboardStory />
       <section className="dash-cta" aria-labelledby="dashboard-cta-title">
         <DashboardTextReveal as="h2" id="dashboard-cta-title" text="Ready to start practicing?" />
